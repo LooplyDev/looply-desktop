@@ -14,11 +14,12 @@ import (
 	"Looply/internal/lyrics"
 	"Looply/internal/store"
 	"Looply/internal/stream"
+	"Looply/internal/updater"
 	"Looply/internal/ytm"
 )
 
 const (
-	AppVersion = "0.2.2"
+	AppVersion = "0.2.3"
 	SiteURL    = "https://looplybeta.gt.tc"
 )
 
@@ -30,6 +31,10 @@ type App struct {
 	ytm    *ytm.Client
 	lyrics *lyrics.Client
 
+	updater     *updater.Client
+	updateMu    sync.Mutex
+	updateState UpdateStatus
+
 	mu sync.Mutex
 }
 
@@ -37,10 +42,12 @@ func NewApp() *App {
 	st := store.New()
 	cfg := st.Load()
 	return &App{
-		store:  st,
-		stream: stream.New(),
-		ytm:    ytm.New(cfg.Lang),
-		lyrics: lyrics.New(),
+		store:       st,
+		stream:      stream.New(),
+		ytm:         ytm.New(cfg.Lang),
+		lyrics:      lyrics.New(),
+		updater:     updater.New(),
+		updateState: UpdateStatus{State: "idle", Current: AppVersion},
 	}
 }
 
@@ -48,6 +55,12 @@ func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
 	cfg := a.store.Load()
 	a.applyWindowTheme(cfg.Theme)
+	// Check GitHub Releases after the window settles; newer installers are
+	// downloaded and applied automatically.
+	go func() {
+		time.Sleep(3 * time.Second)
+		a.autoCheckUpdates()
+	}()
 }
 
 func (a *App) applyWindowTheme(theme string) {

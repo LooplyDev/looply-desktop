@@ -59,6 +59,33 @@ export namespace lyrics {
 
 }
 
+export namespace main {
+	
+	export class UpdateStatus {
+	    state: string;
+	    current: string;
+	    latest: string;
+	    progress: number;
+	    message: string;
+	    releaseUrl: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new UpdateStatus(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.state = source["state"];
+	        this.current = source["current"];
+	        this.latest = source["latest"];
+	        this.progress = source["progress"];
+	        this.message = source["message"];
+	        this.releaseUrl = source["releaseUrl"];
+	    }
+	}
+
+}
+
 export namespace store {
 	
 	export class Settings {

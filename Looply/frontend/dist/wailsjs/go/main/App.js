@@ -10,6 +10,10 @@ export function Artist(arg1) {
   return window['go']['main']['App']['Artist'](arg1);
 }
 
+export function CheckForUpdates() {
+  return window['go']['main']['App']['CheckForUpdates']();
+}
+
 export function ClearCache() {
   return window['go']['main']['App']['ClearCache']();
 }
@@ -30,6 +34,10 @@ export function GetSettings() {
   return window['go']['main']['App']['GetSettings']();
 }
 
+export function GetUpdateStatus() {
+  return window['go']['main']['App']['GetUpdateStatus']();
+}
+
 export function Home() {
   return window['go']['main']['App']['Home']();
 }
@@ -44,6 +52,10 @@ export function Lyrics(arg1, arg2, arg3) {
 
 export function Next(arg1) {
   return window['go']['main']['App']['Next'](arg1);
+}
+
+export function OpenReleases() {
+  return window['go']['main']['App']['OpenReleases']();
 }
 
 export function OpenSite() {

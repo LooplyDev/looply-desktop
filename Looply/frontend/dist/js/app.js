@@ -42,6 +42,9 @@
       'set.appearance': 'Görünüm', 'set.theme': 'Tema', 'set.themeHint': 'Açık veya koyu arayüz', 'set.snow': 'Kar efekti', 'set.snowHint': 'Arka planda hafif kar taneleri',
       'set.language': 'Dil', 'set.languageHint': 'Menüler ve içerik dili', 'set.playback': 'Oynatma', 'set.volume': 'Ses düzeyi', 'set.volumeHint': 'Oynatıcının varsayılan sesi',
       'set.about': 'Hakkında', 'set.site': 'Web sitesi', 'set.siteHint': 'looplybeta.gt.tc', 'set.version': 'Sürüm',
+      'set.checkUpdates': 'Güncellemeleri kontrol et', 'set.checkUpdatesHint': 'Sürüm {v} · Yeni sürümler otomatik indirilir ve kurulur',
+      'upd.checking': 'Kontrol ediliyor…', 'upd.uptodate': 'Güncel', 'upd.downloading': 'İndiriliyor %{p}', 'upd.ready': 'Hazır', 'upd.installing': 'Kuruluyor…', 'upd.error': 'Hata',
+      'upd.checkingToast': 'Güncellemeler kontrol ediliyor…', 'upd.upToDate': 'Uygulama güncel (v{v})', 'upd.found': 'Yeni sürüm bulundu: v{v}', 'upd.downloaded': 'Güncelleme indirildi, kuruluyor…', 'upd.checkError': 'Güncellemeler kontrol edilemedi',
       'player.seek': 'İlerleme', 'player.volume': 'Ses', 'player.queue': 'Sıra', 'player.like': 'Beğen', 'player.prev': 'Önceki', 'player.next': 'Sonraki', 'player.play': 'Oynat', 'player.pause': 'Duraklat', 'player.shuffle': 'Karıştır', 'player.repeat': 'Tekrar',
       'player.nothing': 'Bir şarkı seç ve dinlemeye başla', 'player.hint': 'Looply',
       'queue.title': 'Sıra', 'queue.now': 'Şimdi çalıyor', 'queue.next': 'Sırada', 'queue.empty': 'Sıra boş', 'queue.radio': 'Devamı otomatik olarak yükleniyor…',
@@ -114,6 +117,9 @@
       'set.appearance': 'Appearance', 'set.theme': 'Theme', 'set.themeHint': 'Light or dark interface', 'set.snow': 'Snow effect', 'set.snowHint': 'Soft snowflakes drifting in the background',
       'set.language': 'Language', 'set.languageHint': 'Menus and content language', 'set.playback': 'Playback', 'set.volume': 'Volume', 'set.volumeHint': 'Default player volume',
       'set.about': 'About', 'set.site': 'Website', 'set.siteHint': 'looplybeta.gt.tc', 'set.version': 'Version',
+      'set.checkUpdates': 'Check for updates', 'set.checkUpdatesHint': 'Version {v} · New versions are downloaded and installed automatically',
+      'upd.checking': 'Checking…', 'upd.uptodate': 'Up to date', 'upd.downloading': 'Downloading {p}%', 'upd.ready': 'Ready', 'upd.installing': 'Installing…', 'upd.error': 'Error',
+      'upd.checkingToast': 'Checking for updates…', 'upd.upToDate': 'The app is up to date (v{v})', 'upd.found': 'New version found: v{v}', 'upd.downloaded': 'Update downloaded, installing…', 'upd.checkError': 'Could not check for updates',
       'player.seek': 'Seek', 'player.volume': 'Volume', 'player.queue': 'Queue', 'player.like': 'Like', 'player.prev': 'Previous', 'player.next': 'Next', 'player.play': 'Play', 'player.pause': 'Pause', 'player.shuffle': 'Shuffle', 'player.repeat': 'Repeat',
       'player.nothing': 'Pick a song to start listening', 'player.hint': 'Looply',
       'queue.title': 'Queue', 'queue.now': 'Now playing', 'queue.next': 'Up next', 'queue.empty': 'Queue is empty', 'queue.radio': 'Loading more automatically…',
@@ -177,7 +183,8 @@
   const DEFAULTS = { onboarded: false, termsAccepted: false, termsVersion: '', termsAcceptedAt: '', theme: 'dark', accent: 'bordo', lang: 'tr', snow: true, volume: 0.8, liked: [], recent: [], playlists: [] };
   const state = {
     settings: Object.assign({}, DEFAULTS),
-    version: '0.2.2',
+    version: '0.2.3',
+    updateStatus: null,
     route: { name: 'home', params: {} },
     stack: [],
     queue: [], index: -1, current: null,
@@ -1226,11 +1233,11 @@
           <div class="set-row-text"><div class="set-label">${esc(t('set.site'))}</div><div class="set-hint">${esc(t('set.siteHint'))}</div></div>
           ${icon('chevron_right', 22)}
         </button>
-        <div class="set-row">
-          <span class="set-row-icon">${icon('info', 22)}</span>
-          <div class="set-row-text"><div class="set-label">${esc(t('set.version'))}</div><div class="set-hint">Looply Desktop · Beta</div></div>
-          <span class="set-value">${esc(state.version)}</span>
-        </div>
+        <button class="set-row" type="button" data-act="check-updates">
+          <span class="set-row-icon">${icon('refresh', 22)}</span>
+          <div class="set-row-text"><div class="set-label">${esc(t('set.checkUpdates'))}</div><div class="set-hint">${esc(t('set.checkUpdatesHint', { v: state.version }))}</div></div>
+          <span class="set-value" id="setUpdateStatus">${esc(updateStatusText())}</span>
+        </button>
       </div>
     </div>`;
     const vol = $('#setVol', root);
@@ -1506,6 +1513,65 @@
        still brings the app back in its first-run state. */
     setTimeout(() => { try { location.reload(); } catch (e) {} }, 700);
   }
+  /* ---------- updates ---------- */
+  let updateLastToast = '';
+  function updateStatusText() {
+    const st = state.updateStatus;
+    if (!st || !st.state || st.state === 'idle') return '';
+    switch (st.state) {
+      case 'checking': return t('upd.checking');
+      case 'uptodate': return t('upd.uptodate');
+      case 'downloading': return t('upd.downloading', { p: st.progress || 0 });
+      case 'ready': return t('upd.ready');
+      case 'installing': return t('upd.installing');
+      case 'error': return t('upd.error');
+      case 'available': return 'v' + (st.latest || '');
+      default: return '';
+    }
+  }
+  function applyUpdateStatus(st) {
+    if (!st || !st.state) return;
+    state.updateStatus = st;
+    const el = $('#setUpdateStatus');
+    if (el) el.textContent = updateStatusText();
+    const latest = st.latest || '';
+    if (st.state === 'downloading') {
+      if (updateLastToast !== 'downloading:' + latest) {
+        updateLastToast = 'downloading:' + latest;
+        toast(t('upd.found', { v: latest }));
+      }
+    } else if (st.state === 'ready' || st.state === 'installing') {
+      if (updateLastToast !== 'install:' + latest) {
+        updateLastToast = 'install:' + latest;
+        toast(t('upd.downloaded'));
+      }
+    } else if (st.state === 'error') {
+      if (updateLastToast !== 'error:' + latest) {
+        updateLastToast = 'error:' + latest;
+        toast(t('upd.checkError'));
+      }
+    }
+  }
+  async function checkUpdates() {
+    const A = api();
+    if (!A || !A.CheckForUpdates) return;
+    const cur = state.updateStatus && state.updateStatus.state;
+    if (cur === 'downloading' || cur === 'ready' || cur === 'installing') return;
+    toast(t('upd.checkingToast'));
+    state.updateStatus = { state: 'checking' };
+    const el = $('#setUpdateStatus');
+    if (el) el.textContent = updateStatusText();
+    try {
+      const st = await A.CheckForUpdates();
+      applyUpdateStatus(st);
+      if (st && st.state === 'uptodate') toast(t('upd.upToDate', { v: st.current || state.version }));
+    } catch (e) {
+      state.updateStatus = { state: 'error' };
+      const el2 = $('#setUpdateStatus');
+      if (el2) el2.textContent = updateStatusText();
+      toast(t('upd.checkError'));
+    }
+  }
   /* ---------- actions ---------- */
   function handleAct(name, el) {
     switch (name) {
@@ -1530,6 +1596,7 @@
       case 'export-state': exportState(); break;
       case 'import-state': openDialog('import'); break;
       case 'clear-cache': openDialog('clear-cache'); break;
+      case 'check-updates': checkUpdates(); break;
       case 'dialog-cancel': closeDialog(); break;
       case 'dialog-confirm': {
         const kind = dialogKind;
@@ -1664,6 +1731,10 @@
     if (A) {
       try { state.settings = normalize(await A.GetSettings()); } catch (e) { /* fall back to defaults */ }
       try { const v = await A.Version(); if (v) state.version = String(v); } catch (e) {}
+      try { if (A.GetUpdateStatus) { const us = await A.GetUpdateStatus(); if (us) state.updateStatus = us; } } catch (e) {}
+      if (window.runtime && window.runtime.EventsOn) {
+        try { window.runtime.EventsOn('update:status', applyUpdateStatus); } catch (e) {}
+      }
     }
     lang = state.settings.lang;
     applyIcons();
