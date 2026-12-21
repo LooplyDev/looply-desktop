@@ -1,0 +1,21 @@
+{
+  "$schema": "https://wails.io/schemas/config.v2.json",
+  "name": "Looply",
+  "outputfilename": "Looply",
+  "frontend:install": "",
+  "frontend:build": "",
+  "frontend:dev:watcher": "",
+  "frontend:dev:serverUrl": "auto",
+  "frontend:dir": "frontend/dist",
+  "author": {
+    "name": "Looply",
+    "email": ""
+  },
+  "info": {
+    "companyName": "Looply",
+    "productName": "Looply",
+    "productVersion": "0.2.2",
+    "copyright": "Looply",
+    "comments": "Looply Desktop"
+  }
+}

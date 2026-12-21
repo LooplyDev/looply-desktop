@@ -1,0 +1,177 @@
+/* Looply design tokens — Material 3 color roles generated from seed #ff004c
+   with the "vibrant" scheme (light + dark). */
+:root {
+  color-scheme: light;
+
+  --md-primary: #be0036;
+  --md-on-primary: #ffffff;
+  --md-primary-container: #ffdada;
+  --md-on-primary-container: #920027;
+  --md-secondary: #825246;
+  --md-on-secondary: #ffffff;
+  --md-secondary-container: #ffdbd1;
+  --md-on-secondary-container: #663b30;
+  --md-tertiary: #88512d;
+  --md-on-tertiary: #ffffff;
+  --md-tertiary-container: #ffdbc8;
+  --md-on-tertiary-container: #6b3a18;
+  --md-error: #ba1a1a;
+  --md-on-error: #ffffff;
+  --md-error-container: #ffdad6;
+  --md-on-error-container: #93000a;
+  --md-background: #fff8f7;
+  --md-on-background: #261818;
+  --md-surface: #fff8f7;
+  --md-on-surface: #261818;
+  --md-surface-variant: #fcdbdb;
+  --md-on-surface-variant: #584142;
+  --md-outline: #8b7171;
+  --md-outline-variant: #dfbfbf;
+  --md-scrim: #000000;
+  --md-inverse-surface: #3d2c2d;
+  --md-inverse-on-surface: #ffedec;
+  --md-inverse-primary: #ffb3b6;
+  --md-surface-dim: #efd4d4;
+  --md-surface-bright: #fff8f7;
+  --md-surface-container-lowest: #ffffff;
+  --md-surface-container-low: #fff0f0;
+  --md-surface-container: #ffe9e9;
+  --md-surface-container-high: #fee2e2;
+  --md-surface-container-highest: #f8dcdc;
+
+  /* shape scale */
+  --shape-xs: 4px;
+  --shape-sm: 8px;
+  --shape-md: 12px;
+  --shape-lg: 16px;
+  --shape-xl: 28px;
+  --shape-full: 999px;
+
+  /* motion */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-emphasized: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-emphasized-accel: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --dur-short: 150ms;
+  --dur-medium: 300ms;
+  --dur-long: 480ms;
+
+  --font: 'Roboto Flex', 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --md-primary: #ffb3b6;
+  --md-on-primary: #680019;
+  --md-primary-container: #920027;
+  --md-on-primary-container: #ffdada;
+  --md-secondary: #f6b8a8;
+  --md-on-secondary: #4c261b;
+  --md-secondary-container: #663b30;
+  --md-on-secondary-container: #ffdbd1;
+  --md-tertiary: #ffb68a;
+  --md-on-tertiary: #502404;
+  --md-tertiary-container: #6b3a18;
+  --md-on-tertiary-container: #ffdbc8;
+  --md-error: #ffb4ab;
+  --md-on-error: #690005;
+  --md-error-container: #93000a;
+  --md-on-error-container: #ffdad6;
+  --md-background: #1d1010;
+  --md-on-background: #f8dcdc;
+  --md-surface: #1d1010;
+  --md-on-surface: #f8dcdc;
+  --md-surface-variant: #584142;
+  --md-on-surface-variant: #dfbfbf;
+  --md-outline: #a68a8a;
+  --md-outline-variant: #584142;
+  --md-scrim: #000000;
+  --md-inverse-surface: #f8dcdc;
+  --md-inverse-on-surface: #3d2c2d;
+  --md-inverse-primary: #be0036;
+  --md-surface-dim: #1d1010;
+  --md-surface-bright: #463535;
+  --md-surface-container-lowest: #180b0b;
+  --md-surface-container-low: #261818;
+  --md-surface-container: #2b1c1c;
+  --md-surface-container-high: #362626;
+  --md-surface-container-highest: #423031;
+}
+
+/* ---------- Theme color: "Gri" — neutral monochrome scheme (light) ---------- */
+:root[data-accent='mono'] {
+  --md-primary: #1f1f21;
+  --md-on-primary: #ffffff;
+  --md-primary-container: #e2e2e5;
+  --md-on-primary-container: #1a1a1c;
+  --md-secondary: #5b5b60;
+  --md-on-secondary: #ffffff;
+  --md-secondary-container: #e2e2e6;
+  --md-on-secondary-container: #1d1d20;
+  --md-tertiary: #4e5257;
+  --md-on-tertiary: #ffffff;
+  --md-tertiary-container: #d8dce1;
+  --md-on-tertiary-container: #24282c;
+  --md-error: #ba1a1a;
+  --md-on-error: #ffffff;
+  --md-error-container: #ffdad6;
+  --md-on-error-container: #93000a;
+  --md-background: #faf9f9;
+  --md-on-background: #1b1b1c;
+  --md-surface: #faf9f9;
+  --md-on-surface: #1b1b1c;
+  --md-surface-variant: #e2e2e4;
+  --md-on-surface-variant: #46474a;
+  --md-outline: #77787c;
+  --md-outline-variant: #c6c6ca;
+  --md-scrim: #000000;
+  --md-inverse-surface: #303032;
+  --md-inverse-on-surface: #f2f0f1;
+  --md-inverse-primary: #c6c6c9;
+  --md-surface-dim: #dadada;
+  --md-surface-bright: #faf9f9;
+  --md-surface-container-lowest: #ffffff;
+  --md-surface-container-low: #f4f3f3;
+  --md-surface-container: #eeeded;
+  --md-surface-container-high: #e8e8e8;
+  --md-surface-container-highest: #e2e1e2;
+}
+
+/* ---------- Theme color: "Gri" — neutral monochrome scheme (dark) ---------- */
+:root[data-theme='dark'][data-accent='mono'] {
+  --md-primary: #e6e6e8;
+  --md-on-primary: #1b1b1d;
+  --md-primary-container: #3a3a3d;
+  --md-on-primary-container: #e6e6e8;
+  --md-secondary: #c6c6ca;
+  --md-on-secondary: #2e2e31;
+  --md-secondary-container: #454549;
+  --md-on-secondary-container: #e2e2e6;
+  --md-tertiary: #c1c6cc;
+  --md-on-tertiary: #2b3036;
+  --md-tertiary-container: #41474d;
+  --md-on-tertiary-container: #dde2e8;
+  --md-error: #ffb4ab;
+  --md-on-error: #690005;
+  --md-error-container: #93000a;
+  --md-on-error-container: #ffdad6;
+  --md-background: #121213;
+  --md-on-background: #e5e4e4;
+  --md-surface: #121213;
+  --md-on-surface: #e5e4e4;
+  --md-surface-variant: #46474a;
+  --md-on-surface-variant: #c6c6ca;
+  --md-outline: #909095;
+  --md-outline-variant: #46474a;
+  --md-scrim: #000000;
+  --md-inverse-surface: #e5e4e4;
+  --md-inverse-on-surface: #303032;
+  --md-inverse-primary: #5d5d60;
+  --md-surface-dim: #121213;
+  --md-surface-bright: #383839;
+  --md-surface-container-lowest: #0d0d0e;
+  --md-surface-container-low: #1a1a1b;
+  --md-surface-container: #1e1e1f;
+  --md-surface-container-high: #282829;
+  --md-surface-container-highest: #333334;
+}

@@ -1,0 +1,65 @@
+# ---------------------------------------------------------------------------
+# Looply Desktop — .gitignore
+# Kaynak kod takip edilir; derleme çıktıları, ikili dosyalar ve sırlar takip edilmez.
+# ---------------------------------------------------------------------------
+
+# --- Derleme çıktıları / ikili dosyalar ---
+*.exe
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+*.syso
+*.msi
+*.dmg
+*.app
+
+# Wails derleme çıktıları (build/bin altındaki Looply.exe, kurulum dosyası vb.)
+/Looply/build/bin/
+# Wails'in installer derlemesi sırasında indirdiği geçici WebView2 kurulum dosyası
+/Looply/build/windows/installer/tmp/
+# Yerel kurulum paketi (kök dizindeki kopya)
+/Looply-amd64-installer.exe
+/Looply.exe
+
+# --- Üçüncü parti çalışma zamanı ikilisi ---
+# Go kodu (internal/stream/stream.go) bu dosyayı //go:embed ile gömer.
+# 23 MB'lık yt-dlp.exe repoya konmaz; derlemeden önce aşağıdaki yola indirilmelidir:
+#   Looply/internal/stream/bin/yt-dlp.exe
+# (bkz. README.md > "yt-dlp.exe")
+/Looply/internal/stream/bin/
+
+# --- Bağımlılıklar / araç dosyaları ---
+node_modules/
+/Looply/frontend/node_modules/
+
+# --- Yerel ortam, sırlar ve kişisel dosyalar (asla commit'lenmemeli) ---
+.env
+.env.*
+*.local
+*.log
+*.pem
+*.key
+*.p12
+*.pfx
+*.cer
+secrets.*
+credentials.*
+*secret*.json
+!Looply/frontend/package.json
+
+# --- Editör / işletim sistemi dosyaları ---
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# --- Eski web prototipi (bu repoya dahil edilmedi) ---
+# home.html icinde gomulu YouTube Data API anahtarlari (AIza...) bulundugu icin
+# gizlilik amaciyla repoya alinmaz. auth.js ve enhance.js de bu prototipe aittir.
+/home.html
+/auth.js
+/enhance.js

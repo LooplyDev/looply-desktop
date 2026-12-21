@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="tr" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Looply</title>
+  <link rel="stylesheet" href="./fonts/roboto.css">
+  <link rel="stylesheet" href="./css/tokens.css">
+  <link rel="stylesheet" href="./css/app.css">
+</head>
+<body>
+  <canvas id="snow" aria-hidden="true"></canvas>
+
+  <div id="boot" class="boot" aria-hidden="true">
+    <span class="logo-wordmark boot-logo"></span>
+  </div>
+
+  <div id="shell" class="shell" hidden>
+    <nav class="rail" aria-label="Gezinme" data-i18n-aria="nav.aria">
+      <span class="logo-glyph rail-brand" aria-hidden="true"></span>
+      <button class="rail-dest" type="button" data-nav="home" data-i18n-aria="nav.home">
+        <span class="rail-indicator" data-icon="home"></span>
+        <span class="rail-label" data-i18n="nav.home">Ana sayfa</span>
+      </button>
+      <button class="rail-dest" type="button" data-nav="search" data-i18n-aria="nav.search">
+        <span class="rail-indicator" data-icon="search"></span>
+        <span class="rail-label" data-i18n="nav.search">Ara</span>
+      </button>
+      <button class="rail-dest" type="button" data-nav="library" data-i18n-aria="nav.library">
+        <span class="rail-indicator" data-icon="library_music"></span>
+        <span class="rail-label" data-i18n="nav.library">Kitaplık</span>
+      </button>
+      <button class="rail-dest" type="button" data-nav="settings" data-i18n-aria="nav.settings">
+        <span class="rail-indicator" data-icon="settings"></span>
+        <span class="rail-label" data-i18n="nav.settings">Ayarlar</span>
+      </button>
+    </nav>
+
+    <div class="column">
+      <header class="appbar">
+        <button class="icon-btn appbar-back" id="backBtn" type="button" data-i18n-aria="action.back" data-icon="arrow_back" hidden></button>
+        <h1 class="appbar-title" id="viewTitle">Looply</h1>
+      </header>
+      <main class="view" id="view" tabindex="-1"></main>
+    </div>
+
+    <footer class="player" id="player">
+      <div class="pl-left">
+        <span class="pl-art art" id="plArt"></span>
+        <div class="pl-meta">
+          <div class="pl-title" id="plTitle"></div>
+          <div class="pl-sub" id="plSub"></div>
+        </div>
+        <button class="icon-btn pl-like" id="plLike" type="button" aria-pressed="false" data-i18n-aria="player.like"></button>
+      </div>
+      <div class="pl-center">
+        <div class="pl-btns">
+          <button class="icon-btn" id="plShuffle" type="button" aria-pressed="false" data-i18n-aria="player.shuffle" data-icon="shuffle" data-icon-size="22"></button>
+          <button class="icon-btn" id="plPrev" type="button" data-i18n-aria="player.prev" data-icon="skip_previous" data-icon-size="26"></button>
+          <button class="play-btn" id="plPlay" type="button"></button>
+          <button class="icon-btn" id="plNext" type="button" data-i18n-aria="player.next" data-icon="skip_next" data-icon-size="26"></button>
+          <button class="icon-btn" id="plRepeat" type="button" aria-pressed="false" data-i18n-aria="player.repeat" data-icon="repeat" data-icon-size="22"></button>
+        </div>
+        <div class="pl-seek">
+          <span class="pl-time" id="plCur">0:00</span>
+          <div class="slider" id="plSeek" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-i18n-aria="player.seek">
+            <div class="slider-track"><div class="slider-fill"></div><div class="slider-thumb"></div></div>
+          </div>
+          <span class="pl-time" id="plDur">0:00</span>
+        </div>
+      </div>
+      <div class="pl-right">
+        <button class="icon-btn" id="plVolBtn" type="button" data-i18n-aria="player.volume" data-icon="volume_up" data-icon-size="22"></button>
+        <div class="slider pl-vol" id="plVol" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="80" data-i18n-aria="player.volume">
+          <div class="slider-track"><div class="slider-fill"></div><div class="slider-thumb"></div></div>
+        </div>
+        <button class="icon-btn" id="plLyrics" type="button" aria-pressed="false" data-i18n-aria="player.lyrics" data-icon="lyrics" data-icon-size="22"></button>
+        <button class="icon-btn" id="plQueueBtn" type="button" aria-pressed="false" data-i18n-aria="player.queue" data-icon="queue_music" data-icon-size="22"></button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Welcome greeting shown once before the first-run setup -->
+  <div id="welcome" class="welcome" hidden>
+    <div class="welcome-scrim"></div>
+    <div class="welcome-inner">
+      <span class="logo-wordmark welcome-logo" aria-hidden="true"></span>
+      <h1 class="welcome-title" id="welcomeTitle" data-i18n="welcome.title">Hos geldin</h1>
+    </div>
+    <button class="btn-filled welcome-next" id="welcomeNext" type="button" data-act="welcome-continue">
+      <span data-i18n="welcome.continue"></span><span data-icon="arrow_forward" data-icon-size="20"></span>
+    </button>
+  </div>
+
+  <!-- Terms of Conditions: first-run consent shown after the welcome greeting -->
+  <div id="terms" class="terms" hidden>
+    <div class="terms-scrim"></div>
+    <section class="terms-sheet" role="dialog" aria-modal="true" aria-labelledby="termsTitle" aria-describedby="termsIntro">
+      <header class="terms-head">
+        <div class="terms-head-top">
+          <span class="logo-wordmark terms-logo" aria-hidden="true"></span>
+          <span class="terms-eyebrow"><span data-icon="info" data-icon-size="16"></span><span data-i18n="terms.eyebrow">TERMS OF CONDITIONS</span></span>
+        </div>
+        <h1 class="terms-title" id="termsTitle" data-i18n="terms.title">Kullanım Koşulları</h1>
+        <p class="terms-updated" data-i18n="terms.updated"></p>
+        <p class="terms-intro" id="termsIntro" data-i18n="terms.intro"></p>
+      </header>
+
+      <div class="terms-body" id="termsBody" tabindex="0">
+        <section class="terms-section">
+          <h2 data-i18n="terms.s1.title"></h2>
+          <p data-i18n="terms.s1.body"></p>
+        </section>
+        <section class="terms-section">
+          <h2 data-i18n="terms.s2.title"></h2>
+          <p data-i18n="terms.s2.body"></p>
+        </section>
+        <section class="terms-section">
+          <h2 data-i18n="terms.s3.title"></h2>
+          <p data-i18n="terms.s3.body"></p>
+        </section>
+        <section class="terms-section">
+          <h2 data-i18n="terms.s4.title"></h2>
+          <p data-i18n="terms.s4.body"></p>
+        </section>
+        <section class="terms-section">
+          <h2 data-i18n="terms.s5.title"></h2>
+          <p data-i18n="terms.s5.body"></p>
+        </section>
+        <section class="terms-section">
+          <h2 data-i18n="terms.s6.title"></h2>
+          <p data-i18n="terms.s6.body"></p>
+        </section>
+        <section class="terms-section">
+          <h2 data-i18n="terms.s7.title"></h2>
+          <p data-i18n="terms.s7.body"></p>
+        </section>
+        <section class="terms-section">
+          <h2 data-i18n="terms.s8.title"></h2>
+          <p data-i18n="terms.s8.body"></p>
+        </section>
+        <section class="terms-section">
+          <h2 data-i18n="terms.s9.title"></h2>
+          <p data-i18n="terms.s9.body"></p>
+        </section>
+        <section class="terms-section terms-section-last">
+          <h2 data-i18n="terms.s10.title"></h2>
+          <p data-i18n="terms.s10.body"></p>
+          <button class="btn-text terms-site" type="button" data-act="open-site">
+            <span data-i18n="terms.siteLink"></span><span data-icon="open_in_new" data-icon-size="18"></span>
+          </button>
+        </section>
+      </div>
+
+      <footer class="terms-foot">
+        <p class="terms-foot-note" data-i18n="terms.acceptHint"></p>
+        <div class="terms-actions">
+          <button class="btn-text terms-decline" id="termsDecline" type="button" data-act="terms-decline">
+            <span data-i18n="terms.decline"></span>
+          </button>
+          <button class="btn-filled terms-accept" id="termsAccept" type="button" data-act="terms-accept">
+            <span data-i18n="terms.accept"></span><span data-icon="check" data-icon-size="20"></span>
+          </button>
+        </div>
+      </footer>
+    </section>
+  </div>
+
+  <!-- First-run setup: blurred, animated, dismisses into the main UI -->
+  <div id="onboarding" class="onboarding" hidden>
+    <div class="onboarding-scrim"></div>
+    <section class="onboarding-sheet" role="dialog" aria-modal="true" aria-labelledby="obTitle">
+      <div class="ob-brand">
+        <span class="logo-wordmark ob-logo" aria-hidden="true"></span>
+      </div>
+      <h1 class="ob-title" id="obTitle" data-i18n="ob.title">Looply'e hos geldin</h1>
+      <p class="ob-sub" data-i18n="ob.sub"></p>
+
+      <div class="ob-group">
+        <div class="ob-group-label" data-i18n="ob.theme"></div>
+        <div class="ob-themes" role="radiogroup" data-i18n-aria="ob.theme">
+          <button class="theme-opt" type="button" role="radio" data-theme-opt="dark" aria-checked="true">
+            <span class="theme-mock" data-mock="dark" aria-hidden="true">
+              <span class="tm-rail"><i class="tm-dot"></i><i class="tm-dot is-on"></i><i class="tm-dot"></i><i class="tm-dot"></i></span>
+              <span class="tm-body">
+                <span class="tm-head"><i class="tm-pill"></i></span>
+                <span class="tm-cards"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                <span class="tm-bar"></span>
+              </span>
+            </span>
+            <span class="theme-opt-foot"><span data-icon="dark_mode" data-icon-size="20"></span><span data-i18n="theme.dark"></span><span class="theme-opt-check" data-icon="check" data-icon-size="20"></span></span>
+          </button>
+          <button class="theme-opt" type="button" role="radio" data-theme-opt="light" aria-checked="false">
+            <span class="theme-mock" data-mock="light" aria-hidden="true">
+              <span class="tm-rail"><i class="tm-dot"></i><i class="tm-dot is-on"></i><i class="tm-dot"></i><i class="tm-dot"></i></span>
+              <span class="tm-body">
+                <span class="tm-head"><i class="tm-pill"></i></span>
+                <span class="tm-cards"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                <span class="tm-bar"></span>
+              </span>
+            </span>
+            <span class="theme-opt-foot"><span data-icon="light_mode" data-icon-size="20"></span><span data-i18n="theme.light"></span><span class="theme-opt-check" data-icon="check" data-icon-size="20"></span></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="ob-row">
+        <div class="ob-row-text">
+          <div class="ob-label" data-i18n="ob.accent"></div>
+          <div class="ob-hint" data-i18n="ob.accentHint"></div>
+        </div>
+        <div class="swatches" role="radiogroup" data-i18n-aria="ob.accent">
+          <button class="swatch" type="button" role="radio" data-accent="bordo" aria-checked="true">
+            <span class="swatch-dot" data-swatch="bordo" aria-hidden="true"><span class="swatch-check" data-icon="check" data-icon-size="16"></span></span>
+            <span data-i18n="accent.bordo"></span>
+          </button>
+          <button class="swatch" type="button" role="radio" data-accent="mono" aria-checked="false">
+            <span class="swatch-dot" data-swatch="mono" aria-hidden="true"><span class="swatch-check" data-icon="check" data-icon-size="16"></span></span>
+            <span data-i18n="accent.mono"></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="ob-row">
+        <div class="ob-row-text">
+          <div class="ob-label" data-i18n="ob.lang"></div>
+          <div class="ob-hint" data-i18n="ob.langHint"></div>
+        </div>
+        <div class="segmented" role="radiogroup" data-i18n-aria="ob.lang">
+          <button type="button" role="radio" data-lang="tr" aria-checked="true"><span class="seg-check" data-icon="check" data-icon-size="18"></span>Türkçe</button>
+          <button type="button" role="radio" data-lang="en" aria-checked="false"><span class="seg-check" data-icon="check" data-icon-size="18"></span>English</button>
+        </div>
+      </div>
+
+      <div class="ob-row">
+        <div class="ob-row-text">
+          <div class="ob-label" data-i18n="ob.snow"></div>
+          <div class="ob-hint" data-i18n="ob.snowHint"></div>
+        </div>
+        <button class="switch" id="obSnow" type="button" role="switch" data-switch="snow" aria-checked="true" data-i18n-aria="ob.snow"><span class="switch-thumb"></span></button>
+      </div>
+
+      <button class="btn-filled ob-start" id="obStart" type="button" data-act="ob-start"><span data-i18n="ob.start"></span><span data-icon="arrow_forward" data-icon-size="20"></span></button>
+      <p class="ob-note" data-i18n="ob.note"></p>
+    </section>
+  </div>
+
+  <div id="scrim" class="scrim" hidden></div>
+  <aside id="sheet" class="sheet" hidden aria-labelledby="sheetTitle">
+    <div class="sheet-head">
+      <h2 class="sheet-title" id="sheetTitle">Sıra</h2>
+      <button class="icon-btn" type="button" data-act="close-sheet" data-i18n-aria="action.close" data-icon="close"></button>
+    </div>
+    <div class="sheet-body" id="sheetBody"></div>
+  </aside>
+
+  <div id="dialog" class="dialog-root" hidden>
+    <div class="dialog-scrim" data-act="dialog-cancel"></div>
+    <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dlgTitle" aria-describedby="dlgText">
+      <span class="dialog-icon" data-icon="delete_forever" data-icon-size="24" aria-hidden="true"></span>
+      <h2 class="dialog-title" id="dlgTitle" data-i18n="dlg.clearTitle">Emin misin?</h2>
+      <p class="dialog-text" id="dlgText" data-i18n="dlg.clearText"></p>
+      <div class="dialog-actions">
+        <button class="btn-text" type="button" data-act="dialog-cancel" data-i18n="dlg.cancel"></button>
+        <button class="btn-filled btn-danger" id="dlgConfirm" type="button" data-act="dialog-confirm" data-i18n="dlg.clearConfirm"></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="./js/icons.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
