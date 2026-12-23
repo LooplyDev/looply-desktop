@@ -195,7 +195,7 @@
   const DEFAULTS = { onboarded: false, termsAccepted: false, termsVersion: '', termsAcceptedAt: '', theme: 'dark', accent: 'bordo', lang: 'tr', snow: true, volume: 0.8, liked: [], recent: [], playlists: [], customPlaylists: [] };
   const state = {
     settings: Object.assign({}, DEFAULTS),
-    version: '0.2.4',
+    version: '0.2.5',
     updateStatus: null,
     route: { name: 'home', params: {} },
     stack: [],

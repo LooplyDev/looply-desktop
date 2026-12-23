@@ -3,7 +3,7 @@
 Looply'nin Windows masaüstü uygulaması. **Wails v2** (Go arka uç) ve derleme adımı
 gerektirmeyen vanilla JavaScript arayüzden oluşur.
 
-- **Sürüm:** 0.2.4
+- **Sürüm:** 0.2.5
 - **Web sitesi:** https://looplybeta.gt.tc
 - **Teknoloji:** Go 1.26, Wails v2.17.3, WebView2, saf JS/CSS
 
