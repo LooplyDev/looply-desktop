@@ -10,7 +10,7 @@
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const api = () => (window.go && window.go.main && window.go.main.App) || null;
   const clamp01 = (v) => Math.min(1, Math.max(0, Number(v) || 0));
-  const kindIcon = (k) => (k === 'album' ? 'album' : k === 'playlist' ? 'playlist_play' : k === 'artist' ? 'person' : 'music_note');
+  const kindIcon = (k) => (k === 'album' ? 'album' : k === 'playlist' || k === 'custom' ? 'playlist_play' : k === 'artist' ? 'person' : 'music_note');
 
   async function waitForApi() {
     for (let i = 0; i < 60 && !api(); i++) await new Promise((r) => setTimeout(r, 50));
@@ -39,6 +39,12 @@
       'lib.liked': 'Beğendiklerim', 'lib.likedSub': '{n} şarkı', 'lib.likedEmpty': 'Beğendiğin şarkılar burada birikir.',
       'lib.recent': 'Son çalınanlar', 'lib.recentEmpty': 'Henüz bir şey dinlemedin. Aramaya başlayarak müzik keşfedebilirsin.', 'lib.clearRecent': 'Geçmişi temizle',
       'lib.playlists': 'Kaydedilen çalma listeleri', 'lib.playlistsEmpty': 'Kaydettiğin çalma listeleri burada görünür.',
+      'lib.myPlaylists': 'Çalma listelerim', 'lib.myPlaylistsEmpty': 'Henüz kendi çalma listen yok. Yeni bir liste oluşturup şarkı ekleyebilirsin.', 'lib.newPlaylist': 'Yeni liste',
+      'pl.add': 'Çalma listesine ekle', 'pl.addTitle': 'Çalma listesine ekle', 'pl.remove': 'Listeden çıkar',
+      'pl.new': 'Yeni çalma listesi', 'pl.newHint': 'Listen için bir ad yaz.', 'pl.newPlaceholder': 'Liste adı', 'pl.create': 'Oluştur', 'pl.untitled': 'Yeni liste',
+      'pl.added': 'Çalma listesine eklendi', 'pl.exists': 'Bu şarkı listede zaten var', 'pl.removed': 'Listeden çıkarıldı', 'pl.created': 'Çalma listesi oluşturuldu', 'pl.deleted': 'Çalma listesi silindi',
+      'pl.delete': 'Listeyi sil', 'pl.deleteTitle': 'Çalma listesi silinsin mi?', 'pl.deleteText': 'Bu liste kalıcı olarak silinecek. Şarkılar beğendiklerinden kaldırılmaz.',
+      'pl.emptyTitle': 'Bu liste boş', 'pl.emptyHint': 'Şarkı eklemek için şarkıların yanındaki liste simgesini kullan.', 'pl.notFound': 'Liste bulunamadı',
       'set.appearance': 'Görünüm', 'set.theme': 'Tema', 'set.themeHint': 'Açık veya koyu arayüz', 'set.snow': 'Kar efekti', 'set.snowHint': 'Arka planda hafif kar taneleri',
       'set.language': 'Dil', 'set.languageHint': 'Menüler ve içerik dili', 'set.playback': 'Oynatma', 'set.volume': 'Ses düzeyi', 'set.volumeHint': 'Oynatıcının varsayılan sesi',
       'set.about': 'Hakkında', 'set.site': 'Web sitesi', 'set.siteHint': 'looplybeta.gt.tc', 'set.version': 'Sürüm',
@@ -47,7 +53,7 @@
       'upd.checkingToast': 'Güncellemeler kontrol ediliyor…', 'upd.upToDate': 'Uygulama güncel (v{v})', 'upd.found': 'Yeni sürüm bulundu: v{v}', 'upd.downloaded': 'Güncelleme indirildi, kuruluyor…', 'upd.checkError': 'Güncellemeler kontrol edilemedi',
       'player.seek': 'İlerleme', 'player.volume': 'Ses', 'player.queue': 'Sıra', 'player.like': 'Beğen', 'player.prev': 'Önceki', 'player.next': 'Sonraki', 'player.play': 'Oynat', 'player.pause': 'Duraklat', 'player.shuffle': 'Karıştır', 'player.repeat': 'Tekrar',
       'player.nothing': 'Bir şarkı seç ve dinlemeye başla', 'player.hint': 'Looply',
-      'queue.title': 'Sıra', 'queue.now': 'Şimdi çalıyor', 'queue.next': 'Sırada', 'queue.empty': 'Sıra boş', 'queue.radio': 'Devamı otomatik olarak yükleniyor…',
+      'queue.title': 'Sıra', 'queue.now': 'Şimdi çalıyor', 'queue.next': 'Sırada', 'queue.empty': 'Sıra boş', 'queue.radio': 'Liste başına dönülecek…',
       'player.lyrics': 'Şarkı sözleri', 'lyrics.title': 'Şarkı sözleri', 'lyrics.loading': 'Şarkı sözleri aranıyor…',
       'lyrics.empty': 'Bu şarkı için söz bulunamadı', 'lyrics.emptyHint': 'LRCLIB veritabanında bu parçaya ait bir kayıt yok.',
       'lyrics.instrumental': 'Enstrümantal parça', 'lyrics.instrumentalHint': 'Bu şarkının sözleri yok.',
@@ -114,6 +120,12 @@
       'lib.liked': 'Liked songs', 'lib.likedSub': '{n} songs', 'lib.likedEmpty': 'Songs you like will show up here.',
       'lib.recent': 'Recently played', 'lib.recentEmpty': 'Nothing played yet. Start searching to discover music.', 'lib.clearRecent': 'Clear history',
       'lib.playlists': 'Saved playlists', 'lib.playlistsEmpty': 'Playlists you save will show up here.',
+      'lib.myPlaylists': 'My playlists', 'lib.myPlaylistsEmpty': 'You have no playlists yet. Create one and add songs.', 'lib.newPlaylist': 'New playlist',
+      'pl.add': 'Add to playlist', 'pl.addTitle': 'Add to playlist', 'pl.remove': 'Remove from playlist',
+      'pl.new': 'New playlist', 'pl.newHint': 'Give your playlist a name.', 'pl.newPlaceholder': 'Playlist name', 'pl.create': 'Create', 'pl.untitled': 'New playlist',
+      'pl.added': 'Added to playlist', 'pl.exists': 'This song is already in the playlist', 'pl.removed': 'Removed from playlist', 'pl.created': 'Playlist created', 'pl.deleted': 'Playlist deleted',
+      'pl.delete': 'Delete playlist', 'pl.deleteTitle': 'Delete playlist?', 'pl.deleteText': 'This playlist will be removed permanently. Your liked songs stay untouched.',
+      'pl.emptyTitle': 'This playlist is empty', 'pl.emptyHint': 'Use the playlist icon next to a song to add it here.', 'pl.notFound': 'Playlist not found',
       'set.appearance': 'Appearance', 'set.theme': 'Theme', 'set.themeHint': 'Light or dark interface', 'set.snow': 'Snow effect', 'set.snowHint': 'Soft snowflakes drifting in the background',
       'set.language': 'Language', 'set.languageHint': 'Menus and content language', 'set.playback': 'Playback', 'set.volume': 'Volume', 'set.volumeHint': 'Default player volume',
       'set.about': 'About', 'set.site': 'Website', 'set.siteHint': 'looplybeta.gt.tc', 'set.version': 'Version',
@@ -122,7 +134,7 @@
       'upd.checkingToast': 'Checking for updates…', 'upd.upToDate': 'The app is up to date (v{v})', 'upd.found': 'New version found: v{v}', 'upd.downloaded': 'Update downloaded, installing…', 'upd.checkError': 'Could not check for updates',
       'player.seek': 'Seek', 'player.volume': 'Volume', 'player.queue': 'Queue', 'player.like': 'Like', 'player.prev': 'Previous', 'player.next': 'Next', 'player.play': 'Play', 'player.pause': 'Pause', 'player.shuffle': 'Shuffle', 'player.repeat': 'Repeat',
       'player.nothing': 'Pick a song to start listening', 'player.hint': 'Looply',
-      'queue.title': 'Queue', 'queue.now': 'Now playing', 'queue.next': 'Up next', 'queue.empty': 'Queue is empty', 'queue.radio': 'Loading more automatically…',
+      'queue.title': 'Queue', 'queue.now': 'Now playing', 'queue.next': 'Up next', 'queue.empty': 'Queue is empty', 'queue.radio': 'Loops back to the start…',
       'player.lyrics': 'Lyrics', 'lyrics.title': 'Lyrics', 'lyrics.loading': 'Looking up lyrics…',
       'lyrics.empty': 'No lyrics found for this song', 'lyrics.emptyHint': 'LRCLIB has no entry for this track.',
       'lyrics.instrumental': 'Instrumental track', 'lyrics.instrumentalHint': 'This song has no lyrics.',
@@ -180,10 +192,10 @@
 
   /* ---------- state ---------- */
   const TERMS_VERSION = '1.0';
-  const DEFAULTS = { onboarded: false, termsAccepted: false, termsVersion: '', termsAcceptedAt: '', theme: 'dark', accent: 'bordo', lang: 'tr', snow: true, volume: 0.8, liked: [], recent: [], playlists: [] };
+  const DEFAULTS = { onboarded: false, termsAccepted: false, termsVersion: '', termsAcceptedAt: '', theme: 'dark', accent: 'bordo', lang: 'tr', snow: true, volume: 0.8, liked: [], recent: [], playlists: [], customPlaylists: [] };
   const state = {
     settings: Object.assign({}, DEFAULTS),
-    version: '0.2.3',
+    version: '0.2.4',
     updateStatus: null,
     route: { name: 'home', params: {} },
     stack: [],
@@ -209,6 +221,11 @@
       d.liked = Array.isArray(s.liked) ? s.liked : [];
       d.recent = Array.isArray(s.recent) ? s.recent : [];
       d.playlists = Array.isArray(s.playlists) ? s.playlists : [];
+      d.customPlaylists = Array.isArray(s.customPlaylists) ? s.customPlaylists.map((p) => ({
+        id: String((p && p.id) || ''),
+        title: String((p && p.title) || '').trim().slice(0, 80),
+        tracks: Array.isArray(p && p.tracks) ? p.tracks.filter((x) => x && x.kind === 'song' && x.id).slice(0, 500) : []
+      })).filter((p) => p.id) : [];
     }
     return d;
   }
@@ -294,7 +311,7 @@
     $$('[data-i18n]').forEach((el) => { const v = t(el.dataset.i18n); if (v && v !== el.dataset.i18n) el.textContent = v; });
     $$('[data-i18n-aria]').forEach((el) => el.setAttribute('aria-label', t(el.dataset.i18nAria)));
     const st = $('#sheetTitle');
-    if (st) st.textContent = t(sheetMode === 'lyrics' ? 'lyrics.title' : 'queue.title');
+    if (st) st.textContent = t(sheetMode === 'lyrics' ? 'lyrics.title' : sheetMode === 'playlist' ? 'pl.addTitle' : 'queue.title');
     if (sheetOpen && sheetMode === 'lyrics') renderLyrics();
   }
 
@@ -324,6 +341,38 @@
   }
   function isLiked(id) { return (state.settings.liked || []).some((x) => x && x.id === id); }
   function isSaved(id) { return (state.settings.playlists || []).some((x) => x && x.id === id); }
+  function customPlaylists() { return Array.isArray(state.settings.customPlaylists) ? state.settings.customPlaylists : []; }
+  function findCustomPlaylist(id) { return customPlaylists().find((p) => p && p.id === id) || null; }
+  function newPlaylistId() { return 'cp' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function createCustomPlaylist(title, addItem) {
+    const name = String(title || '').trim().slice(0, 80) || t('pl.untitled');
+    const pl = { id: newPlaylistId(), title: name, tracks: [] };
+    if (addItem && addItem.kind === 'song' && addItem.id) pl.tracks.push(addItem);
+    state.settings.customPlaylists = [pl].concat(customPlaylists());
+    saveSettings();
+    return pl;
+  }
+  function addToCustomPlaylist(plId, item) {
+    const pl = findCustomPlaylist(plId);
+    if (!pl || !item || !item.id) return 'missing';
+    if (pl.tracks.some((x) => x && x.id === item.id)) return 'exists';
+    pl.tracks.push(item);
+    saveSettings();
+    return 'added';
+  }
+  function removeFromCustomPlaylist(plId, songId) {
+    const pl = findCustomPlaylist(plId);
+    if (!pl) return;
+    pl.tracks = pl.tracks.filter((x) => x && x.id !== songId);
+    saveSettings();
+    if (state.route.name === 'collection' && state.route.params.kind === 'custom' && state.route.params.id === plId) renderRoute(true);
+  }
+  function deleteCustomPlaylist(plId) {
+    state.settings.customPlaylists = customPlaylists().filter((p) => p && p.id !== plId);
+    saveSettings();
+    if (state.route.name === 'collection' && state.route.params.kind === 'custom' && state.route.params.id === plId) goRoot('library');
+    else if (state.route.name === 'library') renderRoute(true);
+  }
 
   /* ---------- markup helpers ---------- */
   function art(it, cls, ic, size) {
@@ -332,20 +381,25 @@
   }
   function cardHTML(it, key, idx) {
     const isSong = it.kind === 'song';
-    return `<button class="card${it.kind === 'artist' ? ' card-round' : ''}" type="button" data-card data-ctx="${key}" data-idx="${idx}"${isSong ? ` data-song-id="${esc(it.id)}"` : ''}>
+    return `<button class="card${it.kind === 'artist' ? ' card-round' : ''}${it.kind === 'custom' ? ' card-pl' : ''}" type="button" data-card data-ctx="${key}" data-idx="${idx}"${isSong ? ` data-song-id="${esc(it.id)}"` : ''}>
       <span class="card-art art"><span class="ph">${icon(kindIcon(it.kind), 40)}</span>${it.thumb ? `<img src="${esc(it.thumb)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}${isSong ? `<span class="card-play">${icon('play_arrow', 22)}${icon('graphic_eq', 22)}</span>` : ''}</span>
       <span class="card-title">${esc(it.title)}</span>
       <span class="card-sub">${esc(it.subtitle || '')}</span>
     </button>`;
   }
-  function rowHTML(it, key, idx) {
+  function rowHTML(it, key, idx, opts) {
     const liked = isLiked(it.id);
+    const removePl = opts && opts.removePl;
+    const action = removePl
+      ? `<button class="icon-btn row-add" type="button" data-remove-pl="${esc(removePl)}" data-song-id="${esc(it.id)}" aria-label="${esc(t('pl.remove'))}" title="${esc(t('pl.remove'))}">${icon('close', 20)}</button>`
+      : `<button class="icon-btn row-add" type="button" data-add-pl="${esc(it.id)}" aria-label="${esc(t('pl.add'))}" title="${esc(t('pl.add'))}">${icon('playlist_add', 20)}</button>`;
     return `<div class="row" role="button" tabindex="0" data-row data-ctx="${key}" data-idx="${idx}" data-id="${esc(it.id)}">
       <span class="row-index"><i>${idx + 1}</i><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span></span>
       ${art(it, 'row-art', 'music_note', 20)}
       <span class="row-main"><span class="row-title">${esc(it.title)}${it.explicit ? '<span class="tag-ex">E</span>' : ''}</span><span class="row-sub">${esc(it.subtitle || it.artist || '')}</span></span>
       <span class="row-dur">${esc(it.duration || '')}</span>
       <button class="icon-btn row-like${liked ? ' is-liked' : ''}" type="button" data-like="${esc(it.id)}" aria-label="${esc(t('player.like'))}" aria-pressed="${liked}">${icon(liked ? 'favorite_filled' : 'favorite', 20)}</button>
+      ${action}
     </div>`;
   }
   function stateHTML(ic, title, text, btn) {
@@ -362,9 +416,9 @@
     const key = reg(items);
     return `<div class="grid">${items.map((it, i) => cardHTML(it, key, i)).join('')}</div>`;
   }
-  function rowsHTML(items) {
+  function rowsHTML(items, opts) {
     const key = reg(items);
-    return `<div class="rows numbered">${items.map((it, i) => rowHTML(it, key, i)).join('')}</div>`;
+    return `<div class="rows numbered">${items.map((it, i) => rowHTML(it, key, i, opts)).join('')}</div>`;
   }
   function skeletonShelves(n) {
     let out = '';
@@ -511,18 +565,8 @@
     } catch (e) { /* non-critical */ }
   }
   async function ensureQueue() {
-    const cur = state.current;
-    if (!cur || state.extending) return;
-    if (state.queue.length - 1 - state.index > 4) return;
-    const A = api(); if (!A) return;
-    state.extending = true;
-    try {
-      const res = await A.Next(cur.id);
-      if (state.current !== cur) return;
-      const have = new Set(state.queue.map((x) => x.id));
-      const add = (res || []).filter((it) => it && it.kind === 'song' && it.id && !have.has(it.id));
-      if (add.length) { state.queue = state.queue.concat(add); renderQueue(); }
-    } catch (e) { /* ignore */ } finally { state.extending = false; }
+    /* The queue is the list the user started: when the last track ends we
+       loop back to the first one instead of appending radio suggestions. */
   }
   async function extendAndPlay() {
     const cur = state.current;
@@ -549,9 +593,8 @@
       return;
     }
     if (state.index + 1 < state.queue.length) { state.index++; loadCurrent(); return; }
-    if (state.repeat === 'all') { state.index = 0; loadCurrent(); return; }
-    if (auto) extendAndPlay();
-    else toast(t('queue.empty'));
+    state.index = 0;
+    loadCurrent();
   }
   function prev() {
     if (!state.queue.length) return;
@@ -725,8 +768,8 @@
     }).catch(() => toast(t('toast.saveError')));
   }
 
-  /* ---------- side sheet (queue | lyrics) ---------- */
-  let sheetOpen = false, sheetMode = 'queue';
+  /* ---------- side sheet (queue | lyrics | add to playlist) ---------- */
+  let sheetOpen = false, sheetMode = 'queue', pickerSong = null;
   function qRow(it, idx, current) {
     return `<button class="q-row${current ? ' is-current' : ''}" type="button" data-qidx="${idx}">
       ${art(it, 'q-art', 'music_note', 18)}
@@ -751,20 +794,46 @@
     if (q) { q.classList.toggle('is-active', qOn); q.setAttribute('aria-pressed', String(qOn)); }
     if (l) { l.classList.toggle('is-active', lOn); l.setAttribute('aria-pressed', String(lOn)); }
   }
+  function renderPlaylistPicker() {
+    if (!sheetOpen || sheetMode !== 'playlist') return;
+    const body = $('#sheetBody');
+    const song = pickerSong;
+    const pls = customPlaylists();
+    let html = `<button class="q-row pl-pick-new" type="button" data-act="new-playlist">
+      <span class="q-art pl-pick-art">${icon('add', 20)}</span>
+      <span class="q-main"><span class="q-title">${esc(t('pl.new'))}</span></span>
+    </button>`;
+    if (pls.length) {
+      html += `<div class="q-label">${esc(t('lib.myPlaylists'))}</div>`;
+      html += pls.map((pl) => {
+        const has = !!(song && pl.tracks.some((x) => x && x.id === song.id));
+        return `<button class="q-row pl-pick" type="button" data-pick-pl="${esc(pl.id)}">
+          <span class="q-art pl-pick-art">${icon('playlist_play', 20)}</span>
+          <span class="q-main"><span class="q-title">${esc(pl.title)}</span><span class="q-sub">${esc(t('lib.likedSub', { n: pl.tracks.length }))}</span></span>
+          <span class="${has ? 'pl-pick-check' : 'pl-pick-add'}">${icon(has ? 'check' : 'add', 20)}</span>
+        </button>`;
+      }).join('');
+    } else {
+      html += `<p class="q-empty">${esc(t('lib.myPlaylistsEmpty'))}</p>`;
+    }
+    body.innerHTML = html;
+  }
   function openSheet(mode) {
-    mode = mode === 'lyrics' ? 'lyrics' : 'queue';
+    mode = mode === 'lyrics' ? 'lyrics' : mode === 'playlist' ? 'playlist' : 'queue';
     const wasOpen = sheetOpen;
     sheetMode = mode;
     sheetOpen = true;
     const sc = $('#scrim'), sh = $('#sheet');
     const title = $('#sheetTitle');
-    if (title) title.textContent = t(mode === 'lyrics' ? 'lyrics.title' : 'queue.title');
+    if (title) title.textContent = t(mode === 'lyrics' ? 'lyrics.title' : mode === 'playlist' ? 'pl.addTitle' : 'queue.title');
     syncSheetButtons();
     if (!wasOpen) {
       sc.hidden = false; sh.hidden = false;
       requestAnimationFrame(() => { sc.classList.add('is-open'); sh.classList.add('is-open'); });
     }
-    if (mode === 'lyrics') { renderLyrics(); lyricsKick(); } else renderQueue();
+    if (mode === 'lyrics') { renderLyrics(); lyricsKick(); }
+    else if (mode === 'playlist') renderPlaylistPicker();
+    else renderQueue();
   }
   function closeSheet() {
     if (!sheetOpen) return;
@@ -1062,6 +1131,7 @@
   /* ---------- view: collection (playlist / album / liked) ---------- */
   views.collection = async function (root, params, seq) {
     if (params.kind === 'liked') { renderLiked(root); return; }
+    if (params.kind === 'custom') { renderCustomPlaylist(root, params); return; }
     root.innerHTML = `<div class="detail-head"><span class="detail-art skel"></span><div class="detail-info"><div class="sk-line skel" style="width:70px;margin-bottom:12px"></div><div class="skel sk-line" style="height:32px;width:min(360px,80%);margin-bottom:12px"></div><div class="sk-line skel" style="width:180px;margin-bottom:20px"></div><div class="skel" style="height:40px;width:150px;border-radius:20px"></div></div></div>` + skeletonRows(8);
     try {
       const c = await api().Collection(params.kind, params.id);
@@ -1095,6 +1165,32 @@
       root.innerHTML = stateHTML('cloud_off', t('err.title'), t('err.network'), { act: 'reload', label: t('action.retry') });
     }
   };
+
+  function renderCustomPlaylist(root, params) {
+    const pl = findCustomPlaylist(params.id);
+    if (!pl) {
+      root.innerHTML = stateHTML('playlist_play', t('pl.notFound'), '', { act: 'goto-library', label: t('nav.library') });
+      return;
+    }
+    if (params.title !== pl.title) { params.title = pl.title; syncChrome(); }
+    const tracks = (pl.tracks || []).filter((x) => x && x.kind === 'song' && x.id);
+    const key = reg(tracks);
+    root.innerHTML = `<section class="detail-head">
+      <span class="detail-art liked-art">${icon('playlist_play', 72)}</span>
+      <div class="detail-info">
+        <div class="detail-kind">${esc(t('kind.playlist'))}</div>
+        <h2 class="detail-title">${esc(pl.title)}</h2>
+        <p class="detail-sub">${esc(t('lib.likedSub', { n: tracks.length }))}</p>
+        <div class="detail-actions">
+          <button class="btn-filled" type="button" data-act="play-ctx" data-ctx="${key}" ${tracks.length ? '' : 'disabled'}>${icon('play_arrow', 20)}<span>${esc(t('col.play'))}</span></button>
+          <button class="btn-tonal" type="button" data-act="shuffle-ctx" data-ctx="${key}" ${tracks.length ? '' : 'disabled'}>${icon('shuffle', 20)}<span>${esc(t('col.shuffle'))}</span></button>
+          <button class="icon-btn btn-toggle" type="button" data-act="delete-custom-playlist" data-id="${esc(pl.id)}" aria-label="${esc(t('pl.delete'))}" title="${esc(t('pl.delete'))}">${icon('delete', 22)}</button>
+        </div>
+      </div>
+    </section>
+    ${tracks.length ? rowsHTML(tracks, { removePl: pl.id }) : stateHTML('playlist_add', t('pl.emptyTitle'), t('pl.emptyHint'))}`;
+    syncRows(); syncLikes();
+  }
 
   function renderLiked(root) {
     const list = (state.settings.liked || []).filter((x) => x && x.kind === 'song' && x.id);
@@ -1152,12 +1248,14 @@
     const liked = (state.settings.liked || []).filter(Boolean);
     const recent = (state.settings.recent || []).filter(Boolean);
     const pls = (state.settings.playlists || []).filter(Boolean);
+    const myPls = customPlaylists().map((p) => ({ kind: 'custom', id: p.id, title: p.title, subtitle: t('lib.likedSub', { n: (p.tracks || []).length }), thumb: '' }));
     root.innerHTML = `<div class="library">
       <button class="liked-card" type="button" data-act="open-liked">
         <span class="liked-art">${icon('favorite_filled', 30)}</span>
         <span class="liked-text"><span class="liked-title">${esc(t('lib.liked'))}</span><span class="liked-sub">${esc(t('lib.likedSub', { n: liked.length }))}</span></span>
         ${icon('chevron_right', 24)}
       </button>
+      ${shelfHTML(t('lib.myPlaylists'), myPls.length ? gridHTML(myPls) : `<p class="empty-line">${esc(t('lib.myPlaylistsEmpty'))}</p>`, `<button class="btn-text" type="button" data-act="new-playlist">${icon('add', 18)}<span>${esc(t('lib.newPlaylist'))}</span></button>`)}
       ${shelfHTML(t('lib.recent'), recent.length ? rowsHTML(recent) : `<p class="empty-line">${esc(t('lib.recentEmpty'))}</p>`, recent.length ? `<button class="btn-text" type="button" data-act="clear-recent">${icon('delete', 18)}<span>${esc(t('lib.clearRecent'))}</span></button>` : '')}
       ${shelfHTML(t('lib.playlists'), pls.length ? gridHTML(pls) : `<p class="empty-line">${esc(t('lib.playlistsEmpty'))}</p>`)}
     </div>`;
@@ -1427,24 +1525,34 @@
 
   /* ---------- confirm dialog + cache reset + state backup ---------- */
   let dialogOpen = false, clearing = false, dialogTimer = 0, dialogKind = '', importing = false;
+  let dialogTargetId = '', pendingAddSongId = null;
 
   /* Every destructive or far-reaching action borrows the same M3 basic dialog;
      this table only swaps its words, icon and emphasis. */
   const DIALOGS = {
     'clear-cache': { title: 'dlg.clearTitle', text: 'dlg.clearText', confirm: 'dlg.clearConfirm', icon: 'delete_forever', danger: true },
-    'import': { title: 'dlg.importTitle', text: 'dlg.importText', confirm: 'dlg.importConfirm', icon: 'upload', danger: false }
+    'import': { title: 'dlg.importTitle', text: 'dlg.importText', confirm: 'dlg.importConfirm', icon: 'upload', danger: false },
+    'new-playlist': { title: 'pl.new', text: 'pl.newHint', confirm: 'pl.create', icon: 'playlist_add', danger: false, input: true, placeholder: 'pl.newPlaceholder' },
+    'delete-playlist': { title: 'pl.deleteTitle', text: 'pl.deleteText', confirm: 'pl.delete', icon: 'delete', danger: true }
   };
 
-  function openDialog(kind) {
+  function openDialog(kind, targetId) {
     if (dialogOpen) return;
     const d = $('#dialog');
     if (!d) return;
     dialogKind = kind in DIALOGS ? kind : 'clear-cache';
+    dialogTargetId = targetId || '';
     const spec = DIALOGS[dialogKind];
     dialogOpen = true;
     const title = $('#dlgTitle', d), text = $('#dlgText', d), ok = $('#dlgConfirm', d), ic = $('.dialog-icon', d);
+    const field = $('#dlgField', d), input = $('#dlgInput', d);
     if (title) { title.dataset.i18n = spec.title; title.textContent = t(spec.title); }
     if (text) { text.dataset.i18n = spec.text; text.textContent = t(spec.text); }
+    if (field) field.hidden = !spec.input;
+    if (input) {
+      input.value = '';
+      if (spec.input) input.placeholder = t(spec.placeholder || '');
+    }
     if (ok) {
       ok.dataset.i18n = spec.confirm;
       ok.textContent = t(spec.confirm);
@@ -1455,7 +1563,8 @@
     clearTimeout(dialogTimer);
     d.hidden = false;
     requestAnimationFrame(() => requestAnimationFrame(() => d.classList.add('is-open')));
-    if (ok) setTimeout(() => { if (dialogOpen) ok.focus(); }, 80);
+    if (spec.input && input) setTimeout(() => { if (dialogOpen) input.focus(); }, 80);
+    else if (ok) setTimeout(() => { if (dialogOpen) ok.focus(); }, 80);
   }
 
   function closeDialog() {
@@ -1585,7 +1694,10 @@
         break;
       }
       case 'goto-search': goRoot('search'); break;
+      case 'goto-library': goRoot('library'); break;
       case 'open-liked': go('collection', { kind: 'liked', title: t('lib.liked') }); break;
+      case 'new-playlist': pendingAddSongId = (sheetOpen && sheetMode === 'playlist' && pickerSong) ? pickerSong.id : null; openDialog('new-playlist'); break;
+      case 'delete-custom-playlist': openDialog('delete-playlist', el.dataset.id); break;
       case 'clear-recent': clearRecent(); break;
       case 'open-site': { const A = api(); if (A) { try { A.OpenSite(); } catch (e) {} } break; }
       case 'play-ctx': playList(ctxs.get(el.dataset.ctx) || []); break;
@@ -1600,8 +1712,28 @@
       case 'dialog-cancel': closeDialog(); break;
       case 'dialog-confirm': {
         const kind = dialogKind;
+        const target = dialogTargetId;
+        const songId = pendingAddSongId;
+        const input = $('#dlgInput');
+        const titleValue = input ? input.value : '';
+        if (kind === 'new-playlist' && !String(titleValue || '').trim()) {
+          if (input) input.focus();
+          break;
+        }
+        dialogTargetId = ''; pendingAddSongId = null;
         closeDialog();
-        if (kind === 'import') confirmImportState(); else confirmClearCache();
+        if (kind === 'import') confirmImportState();
+        else if (kind === 'clear-cache') confirmClearCache();
+        else if (kind === 'new-playlist') {
+          const song = songId ? (byId.get(songId) || (pickerSong && pickerSong.id === songId ? pickerSong : null)) : null;
+          createCustomPlaylist(titleValue, song);
+          toast(song ? t('pl.added') : t('pl.created'));
+          if (sheetOpen) closeSheet();
+          if (state.route.name === 'library') renderRoute(true);
+        } else if (kind === 'delete-playlist') {
+          deleteCustomPlaylist(target);
+          toast(t('pl.deleted'));
+        }
         break;
       }
       default: break;
@@ -1615,12 +1747,36 @@
     if (!it) return;
     if (it.kind === 'song') { playFrom(items, idx); return; }
     if (it.kind === 'artist') { go('artist', { id: it.id, name: it.title, thumb: it.thumb }); return; }
-    go('collection', { kind: it.kind === 'album' ? 'album' : 'playlist', id: it.id, title: it.title, subtitle: it.subtitle, thumb: it.thumb });
+    go('collection', { kind: it.kind === 'album' ? 'album' : it.kind === 'custom' ? 'custom' : 'playlist', id: it.id, title: it.title, subtitle: it.subtitle, thumb: it.thumb });
   }
 
   document.addEventListener('click', (e) => {
     const t = e.target instanceof Element ? e.target : null;
     if (!t) return;
+
+    /* add to / remove from custom playlists */
+    const addPl = t.closest('[data-add-pl]');
+    if (addPl) {
+      e.stopPropagation();
+      const it = byId.get(addPl.dataset.addPl);
+      if (it) { pickerSong = it; openSheet('playlist'); }
+      return;
+    }
+    const remPl = t.closest('[data-remove-pl]');
+    if (remPl) {
+      e.stopPropagation();
+      removeFromCustomPlaylist(remPl.dataset.removePl, remPl.dataset.songId);
+      toast(t('pl.removed'));
+      return;
+    }
+    const pickPl = t.closest('[data-pick-pl]');
+    if (pickPl) {
+      const res = addToCustomPlaylist(pickPl.dataset.pickPl, pickerSong);
+      if (res === 'added') { toast(t('pl.added')); closeSheet(); }
+      else if (res === 'exists') toast(t('pl.exists'));
+      else toast(t('toast.saveError'));
+      return;
+    }
 
     /* like hearts (inside rows) */
     const like = t.closest('[data-like]');
@@ -1671,6 +1827,10 @@
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { if (dialogOpen) { e.preventDefault(); closeDialog(); return; } if (sheetOpen) { e.preventDefault(); closeSheet(); } return; }
+    if (e.key === 'Enter' && dialogOpen && dialogKind === 'new-playlist') {
+      const inp = e.target instanceof Element && e.target.id === 'dlgInput' ? e.target : null;
+      if (inp) { e.preventDefault(); const ok = $('#dlgConfirm'); if (ok) ok.click(); return; }
+    }
     if (e.key !== 'Enter' && e.key !== ' ') return;
     const t = e.target instanceof Element ? e.target : null;
     if (!t || !t.matches('.row[data-ctx]')) return;

@@ -25,7 +25,7 @@ import (
 
 const (
 	apiBase   = "https://lrclib.net/api"
-	userAgent = "Looply/0.2.3 (https://looplybeta.gt.tc)"
+	userAgent = "Looply/0.2.4 (https://looplybeta.gt.tc)"
 )
 
 // Line is one lyric line with its start time in seconds.

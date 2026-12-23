@@ -19,7 +19,7 @@ import (
 )
 
 const (
-	AppVersion = "0.2.3"
+	AppVersion = "0.2.4"
 	SiteURL    = "https://looplybeta.gt.tc"
 )
 
@@ -121,6 +121,26 @@ func (a *App) sanitize(s store.Settings) store.Settings {
 	if len(s.Playlists) > 100 {
 		s.Playlists = s.Playlists[:100]
 	}
+	if len(s.CustomPlaylists) > 100 {
+		s.CustomPlaylists = s.CustomPlaylists[:100]
+	}
+	for i := range s.CustomPlaylists {
+		pl := &s.CustomPlaylists[i]
+		pl.ID = strings.TrimSpace(pl.ID)
+		if len(pl.ID) > 64 {
+			pl.ID = pl.ID[:64]
+		}
+		pl.Title = strings.TrimSpace(pl.Title)
+		if len([]rune(pl.Title)) > 80 {
+			pl.Title = string([]rune(pl.Title)[:80])
+		}
+		if len(pl.Tracks) > 500 {
+			pl.Tracks = pl.Tracks[:500]
+		}
+		if pl.Tracks == nil {
+			pl.Tracks = []ytm.Item{}
+		}
+	}
 	if s.Liked == nil {
 		s.Liked = []ytm.Item{}
 	}
@@ -129,6 +149,9 @@ func (a *App) sanitize(s store.Settings) store.Settings {
 	}
 	if s.Playlists == nil {
 		s.Playlists = []ytm.Item{}
+	}
+	if s.CustomPlaylists == nil {
+		s.CustomPlaylists = []store.CustomPlaylist{}
 	}
 	return s
 }

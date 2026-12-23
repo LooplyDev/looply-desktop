@@ -11,19 +11,27 @@ import (
 	"Looply/internal/ytm"
 )
 
+// CustomPlaylist is a user-created playlist stored locally in settings.
+type CustomPlaylist struct {
+	ID     string     `json:"id"`
+	Title  string     `json:"title"`
+	Tracks []ytm.Item `json:"tracks"`
+}
+
 type Settings struct {
-	Onboarded       bool       `json:"onboarded"`
-	TermsAccepted   bool       `json:"termsAccepted"`
-	TermsVersion    string     `json:"termsVersion"`
-	TermsAcceptedAt string     `json:"termsAcceptedAt"`
-	Theme           string     `json:"theme"`  // "dark" | "light"
-	Accent          string     `json:"accent"` // "bordo" | "mono"
-	Lang            string     `json:"lang"`   // "tr" | "en"
-	Snow            bool       `json:"snow"`
-	Volume          float64    `json:"volume"`
-	Liked           []ytm.Item `json:"liked"`
-	Recent          []ytm.Item `json:"recent"`
-	Playlists       []ytm.Item `json:"playlists"`
+	Onboarded       bool             `json:"onboarded"`
+	TermsAccepted   bool             `json:"termsAccepted"`
+	TermsVersion    string           `json:"termsVersion"`
+	TermsAcceptedAt string           `json:"termsAcceptedAt"`
+	Theme           string           `json:"theme"`  // "dark" | "light"
+	Accent          string           `json:"accent"` // "bordo" | "mono"
+	Lang            string           `json:"lang"`   // "tr" | "en"
+	Snow            bool             `json:"snow"`
+	Volume          float64          `json:"volume"`
+	Liked           []ytm.Item       `json:"liked"`
+	Recent          []ytm.Item       `json:"recent"`
+	Playlists       []ytm.Item       `json:"playlists"`
+	CustomPlaylists []CustomPlaylist `json:"customPlaylists"`
 }
 
 func Default() Settings {
@@ -77,6 +85,14 @@ func (s *Store) Load() Settings {
 	}
 	if st.Playlists == nil {
 		st.Playlists = []ytm.Item{}
+	}
+	if st.CustomPlaylists == nil {
+		st.CustomPlaylists = []CustomPlaylist{}
+	}
+	for i := range st.CustomPlaylists {
+		if st.CustomPlaylists[i].Tracks == nil {
+			st.CustomPlaylists[i].Tracks = []ytm.Item{}
+		}
 	}
 	return st
 }
