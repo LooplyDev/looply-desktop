@@ -30,6 +30,86 @@ func TestParseLRC(t *testing.T) {
 			t.Errorf("line %d time = %v, want %v", i, lines[i].Time, w.time)
 		}
 	}
+	// Inline <mm:ss.xx> tags should become word timings while keeping line text.
+	wordLine := lines[4]
+	if len(wordLine.Words) != 2 {
+		t.Fatalf("want 2 inline words, got %+v", wordLine.Words)
+	}
+	if wordLine.Words[0].Text != "Word " || wordLine.Words[1].Text != "timed" {
+		t.Errorf("inline word texts = %+v", wordLine.Words)
+	}
+	if math.Abs(wordLine.Words[0].Time-30) > 0.001 || math.Abs(wordLine.Words[1].Time-31) > 0.001 {
+		t.Errorf("inline word times = %+v", wordLine.Words)
+	}
+	if len(lines[0].Words) != 0 {
+		t.Errorf("plain line should not have words: %+v", lines[0])
+	}
+}
+
+func TestParseLyricsFile(t *testing.T) {
+	src := `version: '1.0'
+metadata:
+  title: Test
+  instrumental: false
+lines:
+- text: It isn't over
+  start_ms: 9850
+  end_ms: 12010
+  words:
+  - text: 'It '
+    start_ms: 10023
+  - text: 'isn''t '
+    start_ms: 11294
+  - text: over
+    start_ms: 12002
+- text: Plain line
+  start_ms: 13000
+  end_ms: 15000
+plain: |-
+  ignored
+`
+	lines := ParseLyricsFile(src)
+	if len(lines) != 2 {
+		t.Fatalf("want 2 lines, got %d: %+v", len(lines), lines)
+	}
+	if lines[0].Text != "It isn't over" || math.Abs(lines[0].Time-9.85) > 0.001 || math.Abs(lines[0].End-12.01) > 0.001 {
+		t.Errorf("line 0 = %+v", lines[0])
+	}
+	if len(lines[0].Words) != 3 {
+		t.Fatalf("want 3 words, got %+v", lines[0].Words)
+	}
+	if lines[0].Words[1].Text != "isn't " || math.Abs(lines[0].Words[1].Time-11.294) > 0.001 {
+		t.Errorf("word 1 = %+v", lines[0].Words[1])
+	}
+	if lines[1].Text != "Plain line" || len(lines[1].Words) != 0 {
+		t.Errorf("line 1 = %+v", lines[1])
+	}
+	if got := ParseLyricsFile("version: '1.0'\nlines: []\n"); got != nil {
+		t.Fatalf("empty lines should return nil, got %+v", got)
+	}
+}
+
+func TestBuildPrefersWordSyncFile(t *testing.T) {
+	rec := &record{
+		TrackName:    "Song",
+		ArtistName:   "Artist",
+		SyncedLyrics: "[00:01.00]Hello world\n",
+		LyricsFile: `version: '1.0'
+lines:
+- text: Hello world
+  start_ms: 1000
+  end_ms: 2000
+  words:
+  - text: 'Hello '
+    start_ms: 1000
+  - text: world
+    start_ms: 1500
+`,
+	}
+	res := build(rec)
+	if !res.Synced || len(res.Lines) != 1 || len(res.Lines[0].Words) != 2 {
+		t.Fatalf("expected word-synced lines from lyricsfile, got %+v", res.Lines)
+	}
 }
 
 func TestParseLRCOffsetAndEmpty(t *testing.T) {

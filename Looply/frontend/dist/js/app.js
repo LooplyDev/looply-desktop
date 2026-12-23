@@ -195,7 +195,7 @@
   const DEFAULTS = { onboarded: false, termsAccepted: false, termsVersion: '', termsAcceptedAt: '', theme: 'dark', accent: 'bordo', lang: 'tr', snow: true, volume: 0.8, liked: [], recent: [], playlists: [], customPlaylists: [] };
   const state = {
     settings: Object.assign({}, DEFAULTS),
-    version: '0.2.5',
+    version: '0.2.6',
     updateStatus: null,
     route: { name: 'home', params: {} },
     stack: [],
@@ -870,7 +870,17 @@
     L.synced = false; L.instrumental = false; L.lines = []; L.plain = '';
     if (res && res.found && res.synced && Array.isArray(res.lines) && res.lines.length) {
       L.status = 'synced'; L.synced = true;
-      L.lines = res.lines.map((l) => ({ time: Number(l && l.time) || 0, text: String(l && l.text != null ? l.text : '') }));
+      L.lines = res.lines.map((l) => {
+        const line = { time: Number(l && l.time) || 0, text: String(l && l.text != null ? l.text : '') };
+        if (l && Number(l.end) > 0) line.end = Number(l.end);
+        if (l && Array.isArray(l.words) && l.words.length) {
+          const words = l.words
+            .map((w) => ({ time: Number(w && w.time) || 0, text: String(w && w.text != null ? w.text : '') }))
+            .filter((w) => w.text.length);
+          if (words.length) line.words = words;
+        }
+        return line;
+      });
     } else if (res && res.found && res.instrumental) {
       L.status = 'instrumental'; L.instrumental = true;
     } else if (res && res.found && res.plain) {
@@ -910,6 +920,14 @@
     return `<div class="lyrics-state"><span class="lyrics-state-icon">${icon(ic, 28)}</span><div class="lyrics-state-title">${esc(title)}</div>${text ? `<p class="lyrics-state-text">${esc(text)}</p>` : ''}${btn ? `<button class="btn-tonal" type="button" data-act="${btn.act}"><span>${esc(btn.label)}</span></button>` : ''}</div>`;
   }
 
+  function lyricLineHTML(ln, cls) {
+    const hasWords = !!(ln && Array.isArray(ln.words) && ln.words.length);
+    const inner = hasWords
+      ? ln.words.map((w) => `<span class="ly-word">${esc(w.text)}</span>`).join('')
+      : esc(ln.text);
+    return `<button class="${cls}${hasWords ? ' has-words' : ''}" type="button" data-ly-time="${ln.time}">${inner}</button>`;
+  }
+
   function renderLyrics() {
     if (!sheetOpen || sheetMode !== 'lyrics') return;
     const body = $('#sheetBody');
@@ -923,7 +941,7 @@
         html += `<div class="lyrics-skel" aria-hidden="true">${[78, 56, 86, 64, 72, 50, 82].map((w) => `<div class="skel sk-line" style="width:${w}%"></div>`).join('')}</div>`;
         break;
       case 'synced':
-        html += `<div class="lyrics-list" id="lyricsList">${L.lines.map((ln) => `<button class="ly-line" type="button" data-ly-time="${ln.time}">${esc(ln.text)}</button>`).join('')}</div>`;
+        html += `<div class="lyrics-list" id="lyricsList">${L.lines.map((ln) => lyricLineHTML(ln, 'ly-line')).join('')}</div>`;
         break;
       case 'plain':
         html += `<p class="lyrics-note">${icon('info', 16)}<span>${esc(t('lyrics.plain'))}</span></p><div class="lyrics-plain">${L.plain.split(/\n\s*\n/).map((st) => `<p>${st.split('\n').map((l) => esc(l)).join('<br>')}</p>`).join('')}</div>`;
@@ -948,20 +966,58 @@
     return ans;
   }
 
+  function lyricsWordIndexAt(ln, t) {
+    const words = ln && ln.words;
+    if (!words || !words.length) return -1;
+    let lo = 0, hi = words.length - 1, ans = -1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (words[mid].time <= t + 0.06) { ans = mid; lo = mid + 1; } else hi = mid - 1;
+    }
+    return ans;
+  }
+
+  function paintLyricWords(el, ln, t) {
+    if (!el || !ln || !ln.words || !ln.words.length) return;
+    const wi = lyricsWordIndexAt(ln, t);
+    if (el._wordIdx === wi) return;
+    el._wordIdx = wi;
+    const spans = el.children;
+    for (let k = 0; k < spans.length; k++) {
+      spans[k].classList.toggle('is-sung', k <= wi);
+      spans[k].classList.toggle('is-current', k === wi);
+    }
+  }
+
+  function resetLyricWords(el) {
+    if (!el || !el.classList || !el.classList.contains('has-words')) return;
+    if (el._wordIdx === -1) return;
+    el._wordIdx = -1;
+    const spans = el.children;
+    for (let k = 0; k < spans.length; k++) spans[k].classList.remove('is-sung', 'is-current');
+  }
+
   function syncLyrics(atTime, force) {
     if (!sheetOpen || sheetMode !== 'lyrics' || state.lyrics.status !== 'synced') return;
     const list = $('#lyricsList');
     if (!list) return;
     const tNow = typeof atTime === 'number' && isFinite(atTime) ? atTime : (audio.src ? (audio.currentTime || 0) : (state.time || 0));
     const idx = lyricsIndexAt(tNow);
-    if (idx === state.lyrics.active && !force) return;
-    state.lyrics.active = idx;
+    const changed = idx !== state.lyrics.active || !!force;
+    if (changed) state.lyrics.active = idx;
     const els = list.children;
-    for (let i = 0; i < els.length; i++) {
-      els[i].classList.toggle('is-active', i === idx);
-      els[i].classList.toggle('is-past', i < idx);
+    if (changed) {
+      for (let i = 0; i < els.length; i++) {
+        const active = i === idx;
+        els[i].classList.toggle('is-active', active);
+        els[i].classList.toggle('is-past', i < idx);
+        if (!active) resetLyricWords(els[i]);
+      }
     }
-    if (idx >= 0 && !lyricsScrollHold) lyricsScrollTo(els[idx], force);
+    if (idx >= 0 && idx < els.length) {
+      paintLyricWords(els[idx], state.lyrics.lines[idx], tNow);
+      if (changed && !lyricsScrollHold) lyricsScrollTo(els[idx], force);
+    }
   }
 
   function lyricsScrollTo(el, instant) {

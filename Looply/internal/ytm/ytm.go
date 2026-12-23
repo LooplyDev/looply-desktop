@@ -11,6 +11,7 @@ import (
 	"io"
 	"net/http"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -18,9 +19,17 @@ import (
 )
 
 const (
-	baseURL       = "https://music.youtube.com/youtubei/v1/"
-	clientName    = "WEB_REMIX"
-	clientVersion = "1.20240701.01.00"
+	baseURL              = "https://music.youtube.com/youtubei/v1/"
+	clientName           = "WEB_REMIX"
+	defaultClientVersion = "1.20240701.01.00"
+	sessionTTL           = 30 * time.Minute
+	innerTubeUA          = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+)
+
+var (
+	reInnerTubeKey     = regexp.MustCompile(`"INNERTUBE_API_KEY":"([^"]+)"`)
+	reInnerTubeVersion = regexp.MustCompile(`"INNERTUBE_CLIENT_VERSION":"([^"]+)"`)
+	reVisitorData      = regexp.MustCompile(`"visitorData":"([^"]+)"`)
 )
 
 // Kinds of items returned by the API.
@@ -80,6 +89,17 @@ type Client struct {
 	http *http.Client
 	hl   string
 	gl   string
+
+	sessionMu sync.Mutex
+	session   *ytmSession
+}
+
+type ytmSession struct {
+	apiKey     string
+	version    string
+	visitor    string
+	cookie     string
+	obtainedAt time.Time
 }
 
 func New(lang string) *Client {
@@ -110,49 +130,192 @@ func (c *Client) SetLanguage(lang string) {
 	}
 }
 
-func (c *Client) ctxMap() map[string]any {
-	return map[string]any{
-		"client": map[string]any{
-			"clientName":    clientName,
-			"clientVersion": clientVersion,
-			"hl":            c.hl,
-			"gl":            c.gl,
-		},
+func (c *Client) acceptLanguage() string {
+	switch c.hl {
+	case "en":
+		return "en-US,en;q=0.9"
+	case "de":
+		return "de-DE,de;q=0.9,en;q=0.8"
+	default:
+		return "tr-TR,tr;q=0.9,en;q=0.8"
 	}
 }
 
+// The music.youtube.com page advertises the current WEB_REMIX client version,
+// API key and visitor/consent cookies. Hardcoding these goes stale quickly and
+// YouTube answers with HTTP 403, so they are read from the page (and refreshed
+// when a request is rejected).
+func (c *Client) currentSession(ctx context.Context, forceRefresh bool) *ytmSession {
+	c.sessionMu.Lock()
+	defer c.sessionMu.Unlock()
+	if !forceRefresh && c.session != nil && time.Since(c.session.obtainedAt) < sessionTTL {
+		return c.session
+	}
+	c.session = c.fetchSession(ctx)
+	return c.session
+}
+
+func (c *Client) fetchSession(ctx context.Context) *ytmSession {
+	jar := map[string]string{
+		"PREF": "hl=en&tz=UTC",
+		"SOCS": "CAI",
+	}
+	cookieHeader := func() string {
+		keys := make([]string, 0, len(jar))
+		for k := range jar {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		parts := make([]string, 0, len(keys))
+		for _, k := range keys {
+			parts = append(parts, k+"="+jar[k])
+		}
+		return strings.Join(parts, "; ")
+	}
+
+	apiKey := ""
+	version := defaultClientVersion
+	visitor := ""
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://music.youtube.com/", nil)
+	if err == nil {
+		req.Header.Set("User-Agent", innerTubeUA)
+		req.Header.Set("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
+		req.Header.Set("Accept-Language", c.acceptLanguage())
+		req.Header.Set("Cookie", cookieHeader())
+		resp, err := c.http.Do(req)
+		if err == nil {
+			defer resp.Body.Close()
+			for _, ck := range resp.Cookies() {
+				if ck.Name != "" && ck.Value != "" {
+					jar[ck.Name] = ck.Value
+				}
+			}
+			if resp.StatusCode >= 200 && resp.StatusCode < 300 {
+				raw, err := io.ReadAll(io.LimitReader(resp.Body, 3<<20))
+				if err == nil {
+					html := string(raw)
+					if m := reInnerTubeKey.FindStringSubmatch(html); len(m) > 1 {
+						apiKey = m[1]
+					}
+					if m := reInnerTubeVersion.FindStringSubmatch(html); len(m) > 1 && m[1] != "" {
+						version = m[1]
+					}
+					if m := reVisitorData.FindStringSubmatch(html); len(m) > 1 {
+						visitor = m[1]
+					}
+				}
+			}
+		}
+	}
+	return &ytmSession{
+		apiKey:     apiKey,
+		version:    version,
+		visitor:    visitor,
+		cookie:     cookieHeader(),
+		obtainedAt: time.Now(),
+	}
+}
+
+func (c *Client) ctxMap(s *ytmSession) map[string]any {
+	client := map[string]any{
+		"clientName":    clientName,
+		"clientVersion": s.version,
+		"hl":            c.hl,
+		"gl":            c.gl,
+	}
+	if s.visitor != "" {
+		client["visitorData"] = s.visitor
+	}
+	return map[string]any{"client": client}
+}
+
+func sleepCtx(ctx context.Context, d time.Duration) {
+	t := time.NewTimer(d)
+	defer t.Stop()
+	select {
+	case <-ctx.Done():
+	case <-t.C:
+	}
+}
+
+// post sends an InnerTube request. A rejected session is refreshed once, and
+// transient network failures / 429 / 5xx responses get one short retry.
 func (c *Client) post(ctx context.Context, endpoint string, body map[string]any) (map[string]any, error) {
-	body["context"] = c.ctxMap()
-	payload, err := json.Marshal(body)
-	if err != nil {
-		return nil, err
+	refreshed := false
+	transientRetries := 0
+	attemptsLeft := 3
+	var lastErr error
+	for attemptsLeft > 0 {
+		attemptsLeft--
+		s := c.currentSession(ctx, false)
+		body["context"] = c.ctxMap(s)
+		payload, err := json.Marshal(body)
+		if err != nil {
+			return nil, err
+		}
+		url := baseURL + endpoint + "?prettyPrint=false"
+		if s.apiKey != "" {
+			url += "&key=" + s.apiKey
+		}
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(payload))
+		if err != nil {
+			return nil, err
+		}
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Accept", "application/json")
+		req.Header.Set("Accept-Language", c.acceptLanguage())
+		req.Header.Set("User-Agent", innerTubeUA)
+		req.Header.Set("Origin", "https://music.youtube.com")
+		req.Header.Set("Referer", "https://music.youtube.com/")
+		req.Header.Set("X-Youtube-Client-Name", "67")
+		req.Header.Set("X-Youtube-Client-Version", s.version)
+		if s.visitor != "" {
+			req.Header.Set("X-Goog-Visitor-Id", s.visitor)
+		}
+		if s.cookie != "" {
+			req.Header.Set("Cookie", s.cookie)
+		}
+		resp, err := c.http.Do(req)
+		if err != nil {
+			lastErr = err
+			if transientRetries < 1 {
+				transientRetries++
+				attemptsLeft++
+				sleepCtx(ctx, 350*time.Millisecond)
+				continue
+			}
+			break
+		}
+		raw, readErr := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
+		resp.Body.Close()
+		if refreshed == false && (resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden) {
+			refreshed = true
+			c.currentSession(ctx, true)
+			attemptsLeft++
+			continue
+		}
+		if (resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= 500) && transientRetries < 1 {
+			transientRetries++
+			attemptsLeft++
+			sleepCtx(ctx, 450*time.Millisecond)
+			continue
+		}
+		if resp.StatusCode != http.StatusOK {
+			return nil, fmt.Errorf("müzik servisi %d döndürdü", resp.StatusCode)
+		}
+		if readErr != nil {
+			return nil, readErr
+		}
+		var out map[string]any
+		if err := json.Unmarshal(raw, &out); err != nil {
+			return nil, errors.New("müzik servisi beklenmeyen bir yanıt döndürdü")
+		}
+		return out, nil
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, baseURL+endpoint+"?prettyPrint=false", bytes.NewReader(payload))
-	if err != nil {
-		return nil, err
+	if lastErr != nil {
+		return nil, fmt.Errorf("müzik servisine ulaşılamadı: %w", lastErr)
 	}
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
-	req.Header.Set("Origin", "https://music.youtube.com")
-	req.Header.Set("Referer", "https://music.youtube.com/")
-	resp, err := c.http.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("müzik servisine ulaşılamadı: %w", err)
-	}
-	defer resp.Body.Close()
-	raw, err := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
-	if err != nil {
-		return nil, err
-	}
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("müzik servisi %d döndürdü", resp.StatusCode)
-	}
-	var out map[string]any
-	if err := json.Unmarshal(raw, &out); err != nil {
-		return nil, errors.New("müzik servisi beklenmeyen bir yanıt döndürdü")
-	}
-	return out, nil
+	return nil, errors.New("müzik servisine ulaşılamadı")
 }
 
 // ---------------------------------------------------------------- helpers

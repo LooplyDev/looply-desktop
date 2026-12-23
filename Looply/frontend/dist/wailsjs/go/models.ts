@@ -1,8 +1,24 @@
 export namespace lyrics {
 	
+	export class Word {
+	    time: number;
+	    text: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new Word(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.time = source["time"];
+	        this.text = source["text"];
+	    }
+	}
 	export class Line {
 	    time: number;
 	    text: string;
+	    end?: number;
+	    words?: Word[];
 	
 	    static createFrom(source: any = {}) {
 	        return new Line(source);
@@ -12,7 +28,27 @@ export namespace lyrics {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.time = source["time"];
 	        this.text = source["text"];
+	        this.end = source["end"];
+	        this.words = this.convertValues(source["words"], Word);
 	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
 	}
 	export class Result {
 	    found: boolean;

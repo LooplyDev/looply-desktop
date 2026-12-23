@@ -19,7 +19,7 @@ import (
 )
 
 const (
-	AppVersion = "0.2.5"
+	AppVersion = "0.2.6"
 	SiteURL    = "https://looplybeta.gt.tc"
 )
 

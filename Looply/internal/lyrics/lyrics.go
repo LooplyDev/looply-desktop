@@ -25,13 +25,23 @@ import (
 
 const (
 	apiBase   = "https://lrclib.net/api"
-	userAgent = "Looply/0.2.5 (https://looplybeta.gt.tc)"
+	userAgent = "Looply/0.2.6 (https://looplybeta.gt.tc)"
 )
 
-// Line is one lyric line with its start time in seconds.
-type Line struct {
+// Word is one timed word inside a lyric line. Text keeps its original
+// trailing spacing so lines can be rebuilt exactly when rendered.
+type Word struct {
 	Time float64 `json:"time"`
 	Text string  `json:"text"`
+}
+
+// Line is one lyric line with its start time in seconds. Lines from
+// word-synced sources also carry End and Words; other lines leave them empty.
+type Line struct {
+	Time  float64 `json:"time"`
+	Text  string  `json:"text"`
+	End   float64 `json:"end,omitempty"`
+	Words []Word  `json:"words,omitempty"`
 }
 
 // Result is the payload handed to the frontend.
@@ -54,6 +64,8 @@ type record struct {
 	Instrumental bool    `json:"instrumental"`
 	PlainLyrics  string  `json:"plainLyrics"`
 	SyncedLyrics string  `json:"syncedLyrics"`
+	HasWordSync  bool    `json:"hasWordSync"`
+	LyricsFile   string  `json:"lyricsfile"`
 }
 
 type cacheEntry struct {
@@ -272,13 +284,33 @@ func build(rec *record) *Result {
 	if rec.Instrumental {
 		return res
 	}
+	// LRCLIB's YAML "lyricsfile" carries word-level timings when available.
+	if lines := ParseLyricsFile(rec.LyricsFile); hasWordTiming(lines) {
+		res.Synced = true
+		res.Lines = lines
+		return res
+	}
 	if lines := ParseLRC(rec.SyncedLyrics); len(lines) > 0 {
+		res.Synced = true
+		res.Lines = lines
+		return res
+	}
+	if lines := ParseLyricsFile(rec.LyricsFile); len(lines) > 0 {
 		res.Synced = true
 		res.Lines = lines
 		return res
 	}
 	res.Plain = strings.TrimSpace(rec.PlainLyrics)
 	return res
+}
+
+func hasWordTiming(lines []Line) bool {
+	for i := range lines {
+		if len(lines[i].Words) > 0 {
+			return true
+		}
+	}
+	return false
 }
 
 func emptyResult() *Result { return &Result{Lines: []Line{}} }
@@ -419,8 +451,64 @@ func hasNoise(s string) bool {
 var (
 	tsRe     = regexp.MustCompile(`^\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]`)
 	offsetRe = regexp.MustCompile(`^\s*\[offset:\s*([+-]?\d+)\s*\]\s*$`)
-	wordTsRe = regexp.MustCompile(`<\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?>`)
+	wordTsRe = regexp.MustCompile(`<(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?>`)
 )
+
+func clockSeconds(mins, secs int, frac string) float64 {
+	f := 0.0
+	if frac != "" {
+		n, _ := strconv.Atoi(frac)
+		switch len(frac) {
+		case 1:
+			f = float64(n) / 10
+		case 2:
+			f = float64(n) / 100
+		default:
+			f = float64(n) / 1000
+		}
+	}
+	return float64(mins*60+secs) + f
+}
+
+// inlineWords extracts per-word timings from enhanced LRC such as
+// "<00:12.34>Hello <00:12.90>world". Returns nil when no word tags are present.
+func inlineWords(s string, offset, lineRaw float64) []Word {
+	locs := wordTsRe.FindAllStringSubmatchIndex(s, -1)
+	if len(locs) == 0 {
+		return nil
+	}
+	words := make([]Word, 0, len(locs))
+	add := func(rawTime float64, text string) {
+		if strings.TrimSpace(text) == "" {
+			return
+		}
+		t := rawTime - offset
+		if t < 0 {
+			t = 0
+		}
+		words = append(words, Word{Time: t, Text: text})
+	}
+	if prefix := s[:locs[0][0]]; strings.TrimSpace(prefix) != "" {
+		add(lineRaw, prefix)
+	}
+	for i, loc := range locs {
+		m := wordTsRe.FindStringSubmatch(s[loc[0]:loc[1]])
+		if m == nil {
+			continue
+		}
+		mins, _ := strconv.Atoi(m[1])
+		secs, _ := strconv.Atoi(m[2])
+		end := len(s)
+		if i+1 < len(locs) {
+			end = locs[i+1][0]
+		}
+		add(clockSeconds(mins, secs, m[3]), s[loc[1]:end])
+	}
+	if len(words) == 0 {
+		return nil
+	}
+	return words
+}
 
 // ParseLRC turns an LRC document into timestamped lines sorted by time.
 // It understands [mm:ss], [mm:ss.xx], [mm:ss.xxx], several timestamps on a
@@ -457,25 +545,23 @@ func ParseLRC(src string) []Line {
 			}
 			mins, _ := strconv.Atoi(m[1])
 			secs, _ := strconv.Atoi(m[2])
-			frac := 0.0
-			if f := m[3]; f != "" {
-				n, _ := strconv.Atoi(f)
-				switch len(f) {
-				case 1:
-					frac = float64(n) / 10
-				case 2:
-					frac = float64(n) / 100
-				default:
-					frac = float64(n) / 1000
-				}
-			}
-			times = append(times, float64(mins*60+secs)+frac)
+			times = append(times, clockSeconds(mins, secs, m[3]))
 			s = strings.TrimLeft(s[len(m[0]):], " \t")
 		}
 		if len(times) == 0 {
 			continue
 		}
+		words := inlineWords(s, offset, times[0])
 		text := strings.TrimSpace(wordTsRe.ReplaceAllString(s, ""))
+		if len(words) > 0 {
+			var b strings.Builder
+			for _, w := range words {
+				b.WriteString(w.Text)
+			}
+			if joined := strings.TrimSpace(b.String()); joined != "" {
+				text = joined
+			}
+		}
 		if text == "" {
 			continue
 		}
@@ -484,9 +570,192 @@ func ParseLRC(src string) []Line {
 			if v < 0 {
 				v = 0
 			}
-			out = append(out, Line{Time: v, Text: text})
+			ln := Line{Time: v, Text: text}
+			if len(words) > 0 && len(times) == 1 {
+				ln.Words = words
+			}
+			out = append(out, ln)
 		}
 	}
 	sort.SliceStable(out, func(i, j int) bool { return out[i].Time < out[j].Time })
 	return out
+}
+
+/* ---------- LRCLIB YAML lyricsfile ---------- */
+
+type yamlWord struct {
+	time float64
+	text string
+	has  bool
+}
+
+// ParseLyricsFile extracts line and word timings from LRCLIB's YAML
+// "lyricsfile" field. Only the lines/words subset of YAML is needed; any
+// other top-level keys (metadata, plain) are ignored.
+func ParseLyricsFile(src string) []Line {
+	if strings.TrimSpace(src) == "" {
+		return nil
+	}
+	src = strings.ReplaceAll(src, "\r\n", "\n")
+	src = strings.ReplaceAll(src, "\r", "\n")
+	rows := strings.Split(src, "\n")
+
+	start, baseIndent := -1, 0
+	for i, raw := range rows {
+		t := strings.TrimSpace(raw)
+		if t == "" || strings.HasPrefix(t, "#") {
+			continue
+		}
+		if t == "lines: []" {
+			return nil
+		}
+		if t == "lines:" {
+			start, baseIndent = i, leadingSpaces(raw)
+			break
+		}
+	}
+	if start < 0 {
+		return nil
+	}
+
+	out := make([]Line, 0, 64)
+	var cur *Line
+	var words []yamlWord
+	inWords := false
+	itemIndent := -1
+
+	flushLine := func() {
+		if cur == nil {
+			return
+		}
+		line := *cur
+		for _, w := range words {
+			if w.has && w.text != "" {
+				line.Words = append(line.Words, Word{Time: w.time, Text: w.text})
+			}
+		}
+		if line.Text == "" && len(line.Words) > 0 {
+			var b strings.Builder
+			for _, w := range line.Words {
+				b.WriteString(w.Text)
+			}
+			line.Text = strings.TrimSpace(b.String())
+		}
+		if line.Text != "" {
+			out = append(out, line)
+		}
+		cur = nil
+		words = nil
+		inWords = false
+	}
+
+	for j := start + 1; j < len(rows); j++ {
+		raw := rows[j]
+		trimmed := strings.TrimSpace(raw)
+		if trimmed == "" || strings.HasPrefix(trimmed, "#") {
+			continue
+		}
+		indent := leadingSpaces(raw)
+		isDash := trimmed == "-" || strings.HasPrefix(trimmed, "- ")
+		if indent <= baseIndent && !isDash {
+			break
+		}
+		if isDash {
+			if itemIndent < 0 {
+				itemIndent = indent
+			}
+			if indent == itemIndent {
+				flushLine()
+				cur = &Line{}
+				rest := strings.TrimSpace(trimmed[1:])
+				if rest != "" {
+					applyLineField(cur, rest, &inWords)
+				}
+			} else if cur != nil {
+				words = append(words, yamlWord{})
+				rest := strings.TrimSpace(trimmed[1:])
+				if rest != "" {
+					applyWordField(&words[len(words)-1], rest)
+				}
+			}
+			continue
+		}
+		if cur == nil {
+			continue
+		}
+		if inWords && len(words) > 0 {
+			applyWordField(&words[len(words)-1], trimmed)
+		} else {
+			applyLineField(cur, trimmed, &inWords)
+		}
+	}
+	flushLine()
+	sort.SliceStable(out, func(i, j int) bool { return out[i].Time < out[j].Time })
+	if len(out) == 0 {
+		return nil
+	}
+	return out
+}
+
+func leadingSpaces(s string) int {
+	n := 0
+	for n < len(s) && (s[n] == ' ' || s[n] == '\t') {
+		n++
+	}
+	return n
+}
+
+func splitYAMLKey(s string) (string, string) {
+	if i := strings.IndexByte(s, ':'); i >= 0 {
+		return strings.TrimSpace(s[:i]), strings.TrimSpace(s[i+1:])
+	}
+	return strings.TrimSpace(s), ""
+}
+
+func parseYAMLScalar(v string) string {
+	v = strings.TrimSpace(v)
+	if v == "" || v == "~" || v == "null" {
+		return ""
+	}
+	if len(v) >= 2 && v[0] == '\'' && v[len(v)-1] == '\'' {
+		return strings.ReplaceAll(v[1:len(v)-1], "''", "'")
+	}
+	if len(v) >= 2 && v[0] == '"' && v[len(v)-1] == '"' {
+		if s, err := strconv.Unquote(v); err == nil {
+			return s
+		}
+		return v[1 : len(v)-1]
+	}
+	return v
+}
+
+func applyLineField(l *Line, text string, inWords *bool) {
+	k, v := splitYAMLKey(text)
+	switch k {
+	case "text":
+		l.Text = parseYAMLScalar(v)
+	case "start_ms":
+		if n, err := strconv.ParseFloat(strings.TrimSpace(parseYAMLScalar(v)), 64); err == nil {
+			l.Time = n / 1000
+		}
+	case "end_ms":
+		if n, err := strconv.ParseFloat(strings.TrimSpace(parseYAMLScalar(v)), 64); err == nil {
+			l.End = n / 1000
+		}
+	case "words":
+		*inWords = strings.TrimSpace(v) == ""
+	}
+}
+
+func applyWordField(w *yamlWord, text string) {
+	k, v := splitYAMLKey(text)
+	switch k {
+	case "text":
+		w.text = parseYAMLScalar(v)
+	case "start_ms":
+		if n, err := strconv.ParseFloat(strings.TrimSpace(parseYAMLScalar(v)), 64); err == nil {
+			w.time = n / 1000
+			w.has = true
+		}
+	}
 }
