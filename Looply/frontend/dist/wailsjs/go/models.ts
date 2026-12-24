@@ -58,6 +58,8 @@ export namespace lyrics {
 	    plain?: string;
 	    trackName?: string;
 	    artistName?: string;
+	    source?: string;
+	    sourceUrl?: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new Result(source);
@@ -72,6 +74,8 @@ export namespace lyrics {
 	        this.plain = source["plain"];
 	        this.trackName = source["trackName"];
 	        this.artistName = source["artistName"];
+	        this.source = source["source"];
+	        this.sourceUrl = source["sourceUrl"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -168,6 +172,7 @@ export namespace store {
 	    lang: string;
 	    snow: boolean;
 	    volume: number;
+	    audioKbps: number;
 	    liked: ytm.Item[];
 	    recent: ytm.Item[];
 	    playlists: ytm.Item[];
@@ -188,6 +193,7 @@ export namespace store {
 	        this.lang = source["lang"];
 	        this.snow = source["snow"];
 	        this.volume = source["volume"];
+	        this.audioKbps = source["audioKbps"];
 	        this.liked = this.convertValues(source["liked"], ytm.Item);
 	        this.recent = this.convertValues(source["recent"], ytm.Item);
 	        this.playlists = this.convertValues(source["playlists"], ytm.Item);

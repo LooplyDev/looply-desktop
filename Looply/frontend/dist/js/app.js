@@ -47,6 +47,7 @@
       'pl.emptyTitle': 'Bu liste boş', 'pl.emptyHint': 'Şarkı eklemek için şarkıların yanındaki liste simgesini kullan.', 'pl.notFound': 'Liste bulunamadı',
       'set.appearance': 'Görünüm', 'set.theme': 'Tema', 'set.themeHint': 'Açık veya koyu arayüz', 'set.snow': 'Kar efekti', 'set.snowHint': 'Arka planda hafif kar taneleri',
       'set.language': 'Dil', 'set.languageHint': 'Menüler ve içerik dili', 'set.playback': 'Oynatma', 'set.volume': 'Ses düzeyi', 'set.volumeHint': 'Oynatıcının varsayılan sesi',
+      'set.audioQuality': 'Ses kalitesi', 'set.audioQualityHint': 'Yeni parçalar için hedef bit hızı', 'quality.auto': 'Otomatik',
       'set.about': 'Hakkında', 'set.site': 'Web sitesi', 'set.siteHint': 'looplybeta.gt.tc', 'set.version': 'Sürüm',
       'set.checkUpdates': 'Güncellemeleri kontrol et', 'set.checkUpdatesHint': 'Sürüm {v} · Yeni sürümler otomatik indirilir ve kurulur',
       'upd.checking': 'Kontrol ediliyor…', 'upd.uptodate': 'Güncel', 'upd.downloading': 'İndiriliyor %{p}', 'upd.ready': 'Hazır', 'upd.installing': 'Kuruluyor…', 'upd.error': 'Hata',
@@ -55,7 +56,7 @@
       'player.nothing': 'Bir şarkı seç ve dinlemeye başla', 'player.hint': 'Looply',
       'queue.title': 'Sıra', 'queue.now': 'Şimdi çalıyor', 'queue.next': 'Sırada', 'queue.empty': 'Sıra boş', 'queue.radio': 'Liste başına dönülecek…',
       'player.lyrics': 'Şarkı sözleri', 'lyrics.title': 'Şarkı sözleri', 'lyrics.loading': 'Şarkı sözleri aranıyor…',
-      'lyrics.empty': 'Bu şarkı için söz bulunamadı', 'lyrics.emptyHint': 'LRCLIB veritabanında bu parçaya ait bir kayıt yok.',
+      'lyrics.empty': 'Bu şarkı için söz bulunamadı', 'lyrics.emptyHint': 'LRCLIB ve lrc.red veritabanlarında bu parçaya ait bir kayıt yok.', 'lyrics.source': 'Söz kaynağı',
       'lyrics.instrumental': 'Enstrümantal parça', 'lyrics.instrumentalHint': 'Bu şarkının sözleri yok.',
       'lyrics.plain': 'Zamanlanmış söz yok — bu satırlar şarkıyla birlikte kaymaz.',
       'lyrics.error': 'Şarkı sözleri yüklenemedi', 'lyrics.errorHint': 'Bağlantını kontrol edip tekrar dene.',
@@ -71,7 +72,7 @@
       'terms.s1.title': '1. Kabul ve kapsam',
       'terms.s1.body': "Looply Desktop'ı indirerek, kurarak veya kullanarak bu Kullanım Koşulları'nı okuduğunu ve kabul ettiğini onaylarsın. Koşulların herhangi bir bölümünü kabul etmiyorsan uygulamayı kullanmamalısın. Bu koşullar, Looply Desktop'ın kullanımına ilişkin Looply ile kullanıcı arasındaki anlaşmayı oluşturur.",
       'terms.s2.title': '2. Hizmetin niteliği',
-      'terms.s2.body': 'Looply Desktop, müzik aramak, keşfetmek ve dinlemek için sunulan bağımsız bir masaüstü uygulamasıdır. Arama, akış, meta veri ve şarkı sözleri gibi içerikler üçüncü taraf hizmetlerden (ör. YouTube Music ve LRCLIB) yararlanılarak sağlanır. Looply, Google, YouTube veya diğer üçüncü taraf sağlayıcıların resmi bir ürünü değildir ve onlarla bağlantılı değildir.',
+      'terms.s2.body': 'Looply Desktop, müzik aramak, keşfetmek ve dinlemek için sunulan bağımsız bir masaüstü uygulamasıdır. Arama, akış, meta veri ve şarkı sözleri gibi içerikler üçüncü taraf hizmetlerden (ör. YouTube Music, LRCLIB ve lrc.red) yararlanılarak sağlanır. Looply, Google, YouTube veya diğer üçüncü taraf sağlayıcıların resmi bir ürünü değildir ve onlarla bağlantılı değildir.',
       'terms.s3.title': '3. Hesap ve uygunluk',
       'terms.s3.body': "Looply ayrı bir kullanıcı hesabı oluşturmaz; ancak kullandığın üçüncü taraf hizmetlerin kendi hesap, üyelik ve kullanım koşulları geçerli olabilir. Uygulamayı kullanırken bulunduğun ülkenin yasalarına ve ilgili üçüncü taraf koşullarına uymak senin sorumluluğundadır. Uygulamayı kullanabilmek için gerekli yasal ehliyete sahip olmalısın.",
       'terms.s4.title': '4. Kabul edilebilir kullanım',
@@ -128,6 +129,7 @@
       'pl.emptyTitle': 'This playlist is empty', 'pl.emptyHint': 'Use the playlist icon next to a song to add it here.', 'pl.notFound': 'Playlist not found',
       'set.appearance': 'Appearance', 'set.theme': 'Theme', 'set.themeHint': 'Light or dark interface', 'set.snow': 'Snow effect', 'set.snowHint': 'Soft snowflakes drifting in the background',
       'set.language': 'Language', 'set.languageHint': 'Menus and content language', 'set.playback': 'Playback', 'set.volume': 'Volume', 'set.volumeHint': 'Default player volume',
+      'set.audioQuality': 'Audio quality', 'set.audioQualityHint': 'Target bitrate for new tracks', 'quality.auto': 'Auto',
       'set.about': 'About', 'set.site': 'Website', 'set.siteHint': 'looplybeta.gt.tc', 'set.version': 'Version',
       'set.checkUpdates': 'Check for updates', 'set.checkUpdatesHint': 'Version {v} · New versions are downloaded and installed automatically',
       'upd.checking': 'Checking…', 'upd.uptodate': 'Up to date', 'upd.downloading': 'Downloading {p}%', 'upd.ready': 'Ready', 'upd.installing': 'Installing…', 'upd.error': 'Error',
@@ -136,7 +138,7 @@
       'player.nothing': 'Pick a song to start listening', 'player.hint': 'Looply',
       'queue.title': 'Queue', 'queue.now': 'Now playing', 'queue.next': 'Up next', 'queue.empty': 'Queue is empty', 'queue.radio': 'Loops back to the start…',
       'player.lyrics': 'Lyrics', 'lyrics.title': 'Lyrics', 'lyrics.loading': 'Looking up lyrics…',
-      'lyrics.empty': 'No lyrics found for this song', 'lyrics.emptyHint': 'LRCLIB has no entry for this track.',
+      'lyrics.empty': 'No lyrics found for this song', 'lyrics.emptyHint': 'Neither LRCLIB nor lrc.red has an entry for this track.', 'lyrics.source': 'Lyrics source',
       'lyrics.instrumental': 'Instrumental track', 'lyrics.instrumentalHint': 'This song has no lyrics.',
       'lyrics.plain': 'No time-synced lyrics — these lines will not follow playback.',
       'lyrics.error': "Couldn't load lyrics", 'lyrics.errorHint': 'Check your connection and try again.',
@@ -152,7 +154,7 @@
       'terms.s1.title': '1. Acceptance and scope',
       'terms.s1.body': 'By downloading, installing or using Looply Desktop, you confirm that you have read and agree to these Terms of Conditions. If you do not accept any part of these terms, you must not use the application. These terms form the agreement between Looply and you regarding your use of Looply Desktop.',
       'terms.s2.title': '2. Nature of the service',
-      'terms.s2.body': 'Looply Desktop is an independent desktop application for searching, discovering and listening to music. Content such as search results, streams, metadata and lyrics is provided through third-party services (e.g. YouTube Music and LRCLIB). Looply is not an official product of, and is not affiliated with, Google, YouTube or any other third-party provider.',
+      'terms.s2.body': 'Looply Desktop is an independent desktop application for searching, discovering and listening to music. Content such as search results, streams, metadata and lyrics is provided through third-party services (e.g. YouTube Music, LRCLIB and lrc.red). Looply is not an official product of, and is not affiliated with, Google, YouTube or any other third-party provider.',
       'terms.s3.title': '3. Accounts and eligibility',
       'terms.s3.body': 'Looply does not create a separate user account; however, the account, membership and usage terms of any third-party services you use may apply. You are responsible for complying with the laws of your country and the terms of the relevant third parties while using the application. You must have the legal capacity required to use the application.',
       'terms.s4.title': '4. Acceptable use',
@@ -192,10 +194,10 @@
 
   /* ---------- state ---------- */
   const TERMS_VERSION = '1.0';
-  const DEFAULTS = { onboarded: false, termsAccepted: false, termsVersion: '', termsAcceptedAt: '', theme: 'dark', accent: 'bordo', lang: 'tr', snow: true, volume: 0.8, liked: [], recent: [], playlists: [], customPlaylists: [] };
+  const DEFAULTS = { onboarded: false, termsAccepted: false, termsVersion: '', termsAcceptedAt: '', theme: 'dark', accent: 'bordo', lang: 'tr', snow: true, volume: 0.8, audioKbps: 0, liked: [], recent: [], playlists: [], customPlaylists: [] };
   const state = {
     settings: Object.assign({}, DEFAULTS),
-    version: '0.2.6',
+    version: '0.2.7',
     updateStatus: null,
     route: { name: 'home', params: {} },
     stack: [],
@@ -205,6 +207,11 @@
     time: 0, duration: 0,
     lyrics: { status: 'idle', synced: false, instrumental: false, lines: [], plain: '', active: -1, trackId: '' }
   };
+
+  function normalizeQuality(v) {
+    const n = Number(v);
+    return [0, 48, 64, 128, 160].includes(n) ? n : 0;
+  }
 
   function normalize(s) {
     const d = Object.assign({}, DEFAULTS);
@@ -218,6 +225,7 @@
       d.lang = s.lang === 'en' ? 'en' : 'tr';
       d.snow = s.snow === undefined ? true : !!s.snow;
       d.volume = typeof s.volume === 'number' ? clamp01(s.volume) : 0.8;
+      d.audioKbps = normalizeQuality(s.audioKbps);
       d.liked = Array.isArray(s.liked) ? s.liked : [];
       d.recent = Array.isArray(s.recent) ? s.recent : [];
       d.playlists = Array.isArray(s.playlists) ? s.playlists : [];
@@ -323,7 +331,7 @@
       const A = api(); if (!A) return;
       try {
         const res = await A.SaveSettings(state.settings);
-        if (res) ['theme', 'accent', 'lang', 'snow', 'volume', 'onboarded', 'termsAccepted', 'termsVersion', 'termsAcceptedAt'].forEach((k) => { if (res[k] !== undefined) state.settings[k] = res[k]; });
+        if (res) ['theme', 'accent', 'lang', 'snow', 'volume', 'audioKbps', 'onboarded', 'termsAccepted', 'termsVersion', 'termsAcceptedAt'].forEach((k) => { if (res[k] !== undefined) state.settings[k] = res[k]; });
       } catch (e) { toast(t('toast.saveError')); }
     }, 140);
   }
@@ -482,7 +490,7 @@
   /* ---------- audio player ---------- */
   const audio = new Audio();
   audio.preload = 'auto';
-  let loadSeq = 0, retried = false, lastVol = 0.8;
+  let loadSeq = 0, retried = false, fallbackTried = false, lastVol = 0.8;
 
   function parseDur(s) {
     const p = String(s || '').split(':').map(Number);
@@ -521,10 +529,12 @@
     loadCurrent();
   }
 
-  function loadCurrent() { retried = false; return startLoad(false); }
+  function loadCurrent() { retried = false; fallbackTried = false; return startLoad(false); }
   /* fresh=true throws away the cached stream URL and asks the backend to
-     resolve the track again — used once when playback of a URL fails. */
-  async function startLoad(fresh) {
+     resolve the track again — used once when playback of a URL fails. If a
+     chosen quality still cannot be decoded, fallback=true requests the
+     automatic stream before giving up. */
+  async function startLoad(fresh, fallback) {
     const item = state.queue[state.index];
     if (!item) return;
     state.current = item;
@@ -537,10 +547,11 @@
     const A = api();
     if (!A) { state.loading = false; syncPlayer(); return; }
     try {
-      const url = fresh && A.ResolveFresh ? await A.ResolveFresh(item.id) : await A.Resolve(item.id);
+      const url = fallback && A.ResolveFallback ? await A.ResolveFallback(item.id)
+        : (fresh && A.ResolveFresh ? await A.ResolveFresh(item.id) : await A.Resolve(item.id));
       if (seq !== loadSeq) return;
       if (!url) throw new Error('no url');
-      if (fresh) { try { audio.pause(); } catch (err) {} }
+      if (fresh || fallback) { try { audio.pause(); } catch (err) {} }
       audio.src = url;
       audio.volume = clamp01(state.settings.volume);
       await audio.play();
@@ -552,6 +563,7 @@
     } catch (e) {
       if (seq !== loadSeq) return;
       if (!retried) { retried = true; startLoad(true); return; }
+      if (!fallbackTried && normalizeQuality(state.settings.audioKbps) !== 0 && A.ResolveFallback) { fallbackTried = true; startLoad(true, true); return; }
       state.loading = false; state.playing = false;
       syncPlayer(); syncRows();
       toast(t('toast.playError'));
@@ -624,6 +636,7 @@
   audio.addEventListener('error', () => {
     if (state.loading || !state.current || !audio.error) return;
     if (!retried) { retried = true; startLoad(true); return; }
+    if (!fallbackTried && normalizeQuality(state.settings.audioKbps) !== 0 && api() && api().ResolveFallback) { fallbackTried = true; startLoad(true, true); return; }
     state.playing = false;
     syncPlayer(); syncRows();
     toast(t('toast.playError'));
@@ -857,7 +870,7 @@
   function lyricsReset(item) {
     const L = state.lyrics;
     L.status = 'idle'; L.synced = false; L.instrumental = false;
-    L.lines = []; L.plain = ''; L.active = -1;
+    L.lines = []; L.plain = ''; L.active = -1; L.source = ''; L.sourceUrl = '';
     L.trackId = item ? item.id : '';
     lyricsScrollHold = 0;
     clearTimeout(lyricsScrollTimer);
@@ -868,6 +881,8 @@
     L.trackId = item ? item.id : '';
     L.active = -1;
     L.synced = false; L.instrumental = false; L.lines = []; L.plain = '';
+    L.source = res && typeof res.source === 'string' ? res.source : '';
+    L.sourceUrl = res && typeof res.sourceUrl === 'string' ? res.sourceUrl : '';
     if (res && res.found && res.synced && Array.isArray(res.lines) && res.lines.length) {
       L.status = 'synced'; L.synced = true;
       L.lines = res.lines.map((l) => {
@@ -928,6 +943,13 @@
     return `<button class="${cls}${hasWords ? ' has-words' : ''}" type="button" data-ly-time="${ln.time}">${inner}</button>`;
   }
 
+  function lyricsCreditHTML() {
+    const L = state.lyrics;
+    if (L.source !== 'lrc.red') return '';
+    const href = /^https?:\/\/(www\.)?lrc\.red(\/|$)/i.test(L.sourceUrl || '') ? L.sourceUrl : 'https://lrc.red';
+    return `<div class="lyrics-credit"><span>${esc(t('lyrics.source'))}</span><button class="lyrics-credit-link" type="button" data-open-url="${esc(href)}">lrc.red</button></div>`;
+  }
+
   function renderLyrics() {
     if (!sheetOpen || sheetMode !== 'lyrics') return;
     const body = $('#sheetBody');
@@ -941,10 +963,10 @@
         html += `<div class="lyrics-skel" aria-hidden="true">${[78, 56, 86, 64, 72, 50, 82].map((w) => `<div class="skel sk-line" style="width:${w}%"></div>`).join('')}</div>`;
         break;
       case 'synced':
-        html += `<div class="lyrics-list" id="lyricsList">${L.lines.map((ln) => lyricLineHTML(ln, 'ly-line')).join('')}</div>`;
+        html += `<div class="lyrics-list" id="lyricsList">${L.lines.map((ln) => lyricLineHTML(ln, 'ly-line')).join('')}</div>${lyricsCreditHTML()}`;
         break;
       case 'plain':
-        html += `<p class="lyrics-note">${icon('info', 16)}<span>${esc(t('lyrics.plain'))}</span></p><div class="lyrics-plain">${L.plain.split(/\n\s*\n/).map((st) => `<p>${st.split('\n').map((l) => esc(l)).join('<br>')}</p>`).join('')}</div>`;
+        html += `<p class="lyrics-note">${icon('info', 16)}<span>${esc(t('lyrics.plain'))}</span></p><div class="lyrics-plain">${L.plain.split(/\n\s*\n/).map((st) => `<p>${st.split('\n').map((l) => esc(l)).join('<br>')}</p>`).join('')}</div>${lyricsCreditHTML()}`;
         break;
       case 'instrumental': html += lyricsStateHTML('graphic_eq', t('lyrics.instrumental'), t('lyrics.instrumentalHint')); break;
       case 'error': html += lyricsStateHTML('cloud_off', t('lyrics.error'), t('lyrics.errorHint'), { act: 'retry-lyrics', label: t('action.retry') }); break;
@@ -1323,7 +1345,7 @@
 
   views.settings = async function (root, params, seq) {
     const s = state.settings;
-    const seg = (kind, val, opts, label) => `<div class="segmented" role="radiogroup" aria-label="${esc(label)}" data-seg="${kind}">${opts.map(([v, text]) => `<button type="button" role="radio" data-${kind === 'theme' ? 'theme' : 'lang'}="${v}" aria-checked="${val === v}"><span class="seg-check">${icon('check', 18)}</span>${esc(text)}</button>`).join('')}</div>`;
+    const seg = (kind, val, opts, label) => `<div class="segmented${kind === 'quality' ? ' quality-seg' : ''}" role="radiogroup" aria-label="${esc(label)}" data-seg="${kind}">${opts.map(([v, text]) => `<button type="button" role="radio" data-${kind}="${v}" aria-checked="${val === v}"><span class="seg-check">${icon('check', 18)}</span>${esc(text)}</button>`).join('')}</div>`;
     root.innerHTML = `<div class="settings">
       <h3 class="set-group-title">${esc(t('set.appearance'))}</h3>
       <div class="set-card">
@@ -1353,6 +1375,11 @@
       </div>
       <h3 class="set-group-title">${esc(t('set.playback'))}</h3>
       <div class="set-card">
+        <div class="set-row">
+          <span class="set-row-icon">${icon('graphic_eq', 22)}</span>
+          <div class="set-row-text"><div class="set-label">${esc(t('set.audioQuality'))}</div><div class="set-hint">${esc(t('set.audioQualityHint'))}</div></div>
+          ${seg('quality', normalizeQuality(s.audioKbps), [[0, t('quality.auto')], [48, '48 kbps'], [64, '64 kbps'], [128, '128 kbps'], [160, '160 kbps']], t('set.audioQuality'))}
+        </div>
         <div class="set-row">
           <span class="set-row-icon">${icon('volume_up', 22)}</span>
           <div class="set-row-text"><div class="set-label">${esc(t('set.volume'))}</div><div class="set-hint">${esc(t('set.volumeHint'))}</div></div>
@@ -1450,7 +1477,7 @@
     if (A) {
       try {
         const res = await A.SaveSettings(state.settings);
-        if (res) ['theme', 'accent', 'lang', 'snow', 'volume', 'onboarded', 'termsAccepted', 'termsVersion', 'termsAcceptedAt'].forEach((k) => { if (res[k] !== undefined) state.settings[k] = res[k]; });
+        if (res) ['theme', 'accent', 'lang', 'snow', 'volume', 'audioKbps', 'onboarded', 'termsAccepted', 'termsVersion', 'termsAcceptedAt'].forEach((k) => { if (res[k] !== undefined) state.settings[k] = res[k]; });
       } catch (e) { /* the choice still lives in memory for this session */ }
     }
     root.classList.remove('is-open');
@@ -1493,6 +1520,12 @@
     state.settings.accent = v === 'mono' ? 'mono' : 'bordo';
     applyTheme();
     $$('button[data-accent]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.accent === state.settings.accent)));
+    saveSettings();
+  }
+  function setAudioQuality(v) {
+    const q = normalizeQuality(v);
+    state.settings.audioKbps = q;
+    $$('button[data-quality]').forEach((b) => b.setAttribute('aria-checked', String(normalizeQuality(b.dataset.quality) === q)));
     saveSettings();
   }
 
@@ -1810,7 +1843,14 @@
     const t = e.target instanceof Element ? e.target : null;
     if (!t) return;
 
-    /* add to / remove from custom playlists */
+    /* external links (e.g. lrc.red credit in the lyrics sheet) */
+    const extLink = t.closest('[data-open-url]');
+    if (extLink) {
+      e.preventDefault();
+      const A = api();
+      if (A && A.OpenURL) { try { A.OpenURL(extLink.dataset.openUrl); } catch (err) {} }
+      return;
+    }
     const addPl = t.closest('[data-add-pl]');
     if (addPl) {
       e.stopPropagation();
@@ -1863,6 +1903,8 @@
     if (sw) { toggleSnow(); return; }
     const acc = t.closest('button[data-accent]');
     if (acc) { setAccent(acc.dataset.accent); return; }
+    const qual = t.closest('button[data-quality]');
+    if (qual) { setAudioQuality(qual.dataset.quality); return; }
 
     /* rail destinations */
     const rail = t.closest('.rail-dest');

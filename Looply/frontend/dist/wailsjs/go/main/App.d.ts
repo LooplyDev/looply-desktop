@@ -35,9 +35,13 @@ export function OpenReleases():Promise<void>;
 
 export function OpenSite():Promise<void>;
 
+export function OpenURL(arg1:string):Promise<void>;
+
 export function Quit():Promise<void>;
 
 export function Resolve(arg1:string):Promise<string>;
+
+export function ResolveFallback(arg1:string):Promise<string>;
 
 export function ResolveFresh(arg1:string):Promise<string>;
 

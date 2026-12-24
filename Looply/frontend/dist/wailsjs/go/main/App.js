@@ -62,12 +62,20 @@ export function OpenSite() {
   return window['go']['main']['App']['OpenSite']();
 }
 
+export function OpenURL(arg1) {
+  return window['go']['main']['App']['OpenURL'](arg1);
+}
+
 export function Quit() {
   return window['go']['main']['App']['Quit']();
 }
 
 export function Resolve(arg1) {
   return window['go']['main']['App']['Resolve'](arg1);
+}
+
+export function ResolveFallback(arg1) {
+  return window['go']['main']['App']['ResolveFallback'](arg1);
 }
 
 export function ResolveFresh(arg1) {

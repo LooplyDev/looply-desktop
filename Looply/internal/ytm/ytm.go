@@ -92,6 +92,14 @@ type Client struct {
 
 	sessionMu sync.Mutex
 	session   *ytmSession
+
+	cacheMu sync.Mutex
+	cache   map[string]responseCacheEntry
+}
+
+type responseCacheEntry struct {
+	raw     []byte
+	expires time.Time
 }
 
 type ytmSession struct {
@@ -111,11 +119,35 @@ func New(lang string) *Client {
 	case "de":
 		hl, gl = "de", "DE"
 	}
+	tr := http.DefaultTransport.(*http.Transport).Clone()
+	tr.MaxIdleConns = 100
+	tr.MaxIdleConnsPerHost = 32
+	tr.IdleConnTimeout = 90 * time.Second
 	return &Client{
-		http: &http.Client{Timeout: 20 * time.Second},
-		hl:   hl,
-		gl:   gl,
+		http:  &http.Client{Timeout: 20 * time.Second, Transport: tr},
+		hl:    hl,
+		gl:    gl,
+		cache: make(map[string]responseCacheEntry),
 	}
+}
+
+// ClearCache drops cached InnerTube responses so the next call is fresh.
+func (c *Client) ClearCache() {
+	c.cacheMu.Lock()
+	c.cache = make(map[string]responseCacheEntry)
+	c.cacheMu.Unlock()
+}
+
+func responseTTL(endpoint string) time.Duration {
+	switch endpoint {
+	case "browse":
+		return 10 * time.Minute
+	case "search", "music/get_search_suggestions":
+		return 5 * time.Minute
+	case "next":
+		return 3 * time.Minute
+	}
+	return 0
 }
 
 // SetLanguage switches the content language (hl/gl) used for API responses.
@@ -128,6 +160,7 @@ func (c *Client) SetLanguage(lang string) {
 	default:
 		c.hl, c.gl = "tr", "TR"
 	}
+	c.ClearCache()
 }
 
 func (c *Client) acceptLanguage() string {
@@ -241,6 +274,26 @@ func sleepCtx(ctx context.Context, d time.Duration) {
 // post sends an InnerTube request. A rejected session is refreshed once, and
 // transient network failures / 429 / 5xx responses get one short retry.
 func (c *Client) post(ctx context.Context, endpoint string, body map[string]any) (map[string]any, error) {
+	cacheKey := ""
+	if ttl := responseTTL(endpoint); ttl > 0 {
+		if keyRaw, err := json.Marshal(body); err == nil {
+			cacheKey = endpoint + "\x00" + c.hl + "|" + c.gl + "\x00" + string(keyRaw)
+			c.cacheMu.Lock()
+			if e, ok := c.cache[cacheKey]; ok {
+				if time.Now().Before(e.expires) {
+					raw := e.raw
+					c.cacheMu.Unlock()
+					var cached map[string]any
+					if json.Unmarshal(raw, &cached) == nil {
+						return cached, nil
+					}
+				} else {
+					delete(c.cache, cacheKey)
+				}
+			}
+			c.cacheMu.Unlock()
+		}
+	}
 	refreshed := false
 	transientRetries := 0
 	attemptsLeft := 3
@@ -309,6 +362,24 @@ func (c *Client) post(ctx context.Context, endpoint string, body map[string]any)
 		var out map[string]any
 		if err := json.Unmarshal(raw, &out); err != nil {
 			return nil, errors.New("müzik servisi beklenmeyen bir yanıt döndürdü")
+		}
+		if cacheKey != "" && len(raw) <= 2<<20 {
+			if ttl := responseTTL(endpoint); ttl > 0 {
+				now := time.Now()
+				c.cacheMu.Lock()
+				if len(c.cache) >= 300 {
+					for k, e := range c.cache {
+						if now.After(e.expires) {
+							delete(c.cache, k)
+						}
+					}
+					if len(c.cache) >= 300 {
+						c.cache = make(map[string]responseCacheEntry)
+					}
+				}
+				c.cache[cacheKey] = responseCacheEntry{raw: raw, expires: now.Add(ttl)}
+				c.cacheMu.Unlock()
+			}
 		}
 		return out, nil
 	}

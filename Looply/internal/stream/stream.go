@@ -32,6 +32,10 @@ type Resolver struct {
 	mu      sync.Mutex
 	binPath string
 	cache   map[string]cacheEntry
+	quality int // target audio bitrate in kbps; 0 = automatic
+
+	sessMu sync.Mutex
+	sess   *ytSession
 
 	rtOnce sync.Once
 	rt     jsRuntime
@@ -40,6 +44,36 @@ type Resolver struct {
 // New prepares the embedded yt-dlp binary (extracting it on first use).
 func New() *Resolver {
 	return &Resolver{cache: map[string]cacheEntry{}}
+}
+
+// NormalizeQualityKbps returns a supported audio quality target, with 0
+// meaning automatic selection.
+func NormalizeQualityKbps(kbps int) int {
+	switch kbps {
+	case 48, 64, 128, 160:
+		return kbps
+	default:
+		return 0
+	}
+}
+
+// SetQualityKbps changes the target audio bitrate. Cached stream URLs were
+// resolved for the previous quality and are dropped when the target changes.
+func (r *Resolver) SetQualityKbps(kbps int) {
+	kbps = NormalizeQualityKbps(kbps)
+	r.mu.Lock()
+	if r.quality != kbps {
+		r.quality = kbps
+		r.cache = map[string]cacheEntry{}
+	}
+	r.mu.Unlock()
+}
+
+func (r *Resolver) currentQuality() int {
+	r.mu.Lock()
+	q := r.quality
+	r.mu.Unlock()
+	return q
 }
 
 func (r *Resolver) ensureBinary() (string, error) {
@@ -122,6 +156,30 @@ var clientCandidates = []string{"visionos", "web_embedded", "tv_simply", "web_sa
 var errNoStream = errors.New("bu parça için oynatılabilir bir ses akışı bulunamadı")
 
 func (r *Resolver) resolve(videoID string) (string, error) {
+	url, err := r.resolveAt(videoID, r.currentQuality())
+	if err != nil || url == "" {
+		return "", err
+	}
+	r.mu.Lock()
+	r.cache[videoID] = cacheEntry{url: url, expiry: time.Now().Add(25 * time.Minute)}
+	r.mu.Unlock()
+	return url, nil
+}
+
+// ResolveFallback resolves the track at the automatic quality regardless of
+// the user's quality choice. The player calls it as a last resort when the
+// stream picked for the selected bitrate cannot be decoded.
+func (r *Resolver) ResolveFallback(videoID string) (string, error) {
+	return r.resolveAt(videoID, 0)
+}
+
+func (r *Resolver) resolveAt(videoID string, quality int) (string, error) {
+	// Fast path: talk to YouTube's player endpoints directly (no process
+	// spawn, no JS runtime). yt-dlp remains the fallback.
+	if url, err := r.directResolve(videoID, quality); err == nil && url != "" {
+		return url, nil
+	}
+
 	bin, err := r.ensureBinary()
 	if err != nil {
 		return "", fmt.Errorf("ses motoru hazırlanamadı: %w", err)
@@ -130,7 +188,7 @@ func (r *Resolver) resolve(videoID string) (string, error) {
 	rt := r.runtime()
 	var firstErr error
 	for _, client := range clientCandidates {
-		url, err := runYtdlp(bin, videoID, rt, client)
+		url, err := runYtdlp(bin, videoID, rt, client, quality)
 		if err == nil && url == "" {
 			err = errNoStream
 		}
@@ -146,9 +204,6 @@ func (r *Resolver) resolve(videoID string) (string, error) {
 			}
 			continue
 		}
-		r.mu.Lock()
-		r.cache[videoID] = cacheEntry{url: url, expiry: time.Now().Add(25 * time.Minute)}
-		r.mu.Unlock()
 		return url, nil
 	}
 	if firstErr != nil {
@@ -179,11 +234,15 @@ func probe(url string) error {
 	}
 	return nil
 }
+
 // Clear drops every cached stream URL.
 func (r *Resolver) Clear() {
 	r.mu.Lock()
 	r.cache = map[string]cacheEntry{}
 	r.mu.Unlock()
+	r.sessMu.Lock()
+	r.sess = nil
+	r.sessMu.Unlock()
 }
 
 func (r *Resolver) runtime() jsRuntime {
@@ -251,7 +310,18 @@ func runtimeCandidates() []jsRuntime {
 	return out
 }
 
-func runYtdlp(bin, videoID string, rt jsRuntime, client string) (string, error) {
+func ytdlpFormat(targetKbps int) string {
+	const autoFormat = "bestaudio[ext=m4a]/bestaudio/best"
+	targetKbps = NormalizeQualityKbps(targetKbps)
+	if targetKbps == 0 {
+		return autoFormat
+	}
+	// Allow a little headroom because nominal bitrates (e.g. 128 kbps AAC)
+	// are often reported slightly above their label.
+	return fmt.Sprintf("bestaudio[abr<=%d]/bestaudio/best", targetKbps+15)
+}
+
+func runYtdlp(bin, videoID string, rt jsRuntime, client string, targetKbps int) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
 	defer cancel()
 	args := make([]string, 0, 14)
@@ -261,7 +331,7 @@ func runYtdlp(bin, videoID string, rt jsRuntime, client string) (string, error) 
 	args = append(args,
 		"--no-playlist", "--no-warnings", "--no-progress", "--no-config",
 		"--extractor-args", "youtube:player_client="+client,
-		"-f", "bestaudio[ext=m4a]/bestaudio/best",
+		"-f", ytdlpFormat(targetKbps),
 		"-g", "https://music.youtube.com/watch?v="+videoID,
 	)
 	cmd := exec.CommandContext(ctx, bin, args...)

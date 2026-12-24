@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -19,7 +20,7 @@ import (
 )
 
 const (
-	AppVersion = "0.2.6"
+	AppVersion = "0.2.7"
 	SiteURL    = "https://looplybeta.gt.tc"
 )
 
@@ -41,9 +42,11 @@ type App struct {
 func NewApp() *App {
 	st := store.New()
 	cfg := st.Load()
+	stResolver := stream.New()
+	stResolver.SetQualityKbps(cfg.AudioKbps)
 	return &App{
 		store:       st,
-		stream:      stream.New(),
+		stream:      stResolver,
 		ytm:         ytm.New(cfg.Lang),
 		lyrics:      lyrics.New(),
 		updater:     updater.New(),
@@ -86,6 +89,7 @@ func (a *App) SaveSettings(s store.Settings) (store.Settings, error) {
 		return s, err
 	}
 	a.ytm.SetLanguage(s.Lang)
+	a.stream.SetQualityKbps(s.AudioKbps)
 	a.applyWindowTheme(s.Theme)
 	return s, nil
 }
@@ -112,6 +116,7 @@ func (a *App) sanitize(s store.Settings) store.Settings {
 	if s.Volume > 1 {
 		s.Volume = 1
 	}
+	s.AudioKbps = store.NormalizeAudioKbps(s.AudioKbps)
 	if len(s.Liked) > 500 {
 		s.Liked = s.Liked[:500]
 	}
@@ -230,6 +235,15 @@ func (a *App) ResolveFresh(videoID string) (string, error) {
 		return "", errors.New("geçersiz parça kimliği")
 	}
 	return a.stream.ResolveFresh(videoID)
+}
+
+// ResolveFallback resolves a track at the automatic quality when the stream
+// chosen for the user's selected bitrate cannot be played.
+func (a *App) ResolveFallback(videoID string) (string, error) {
+	if len(videoID) != 11 {
+		return "", errors.New("geçersiz parça kimliği")
+	}
+	return a.stream.ResolveFallback(videoID)
 }
 
 // --- Library ----------------------------------------------------------
@@ -375,6 +389,7 @@ func (a *App) ImportState() (*store.Settings, error) {
 		return nil, err
 	}
 	a.ytm.SetLanguage(s.Lang)
+	a.stream.SetQualityKbps(s.AudioKbps)
 	a.applyWindowTheme(s.Theme)
 	return &s, nil
 }
@@ -384,6 +399,22 @@ func (a *App) ImportState() (*store.Settings, error) {
 func (a *App) OpenSite() {
 	if a.ctx != nil {
 		runtime.BrowserOpenURL(a.ctx, SiteURL)
+	}
+}
+
+// OpenURL opens an allowlisted external link (for example the lrc.red credit
+// shown alongside lyrics) in the user's default browser.
+func (a *App) OpenURL(raw string) {
+	if a.ctx == nil || raw == "" {
+		return
+	}
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || u.Scheme != "https" {
+		return
+	}
+	switch strings.ToLower(u.Hostname()) {
+	case "lrc.red", "www.lrc.red", "lrclib.net", "www.lrclib.net", "looplybeta.gt.tc", "www.looplybeta.gt.tc", "github.com", "www.github.com":
+		runtime.BrowserOpenURL(a.ctx, u.String())
 	}
 }
 

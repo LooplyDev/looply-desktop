@@ -28,6 +28,7 @@ type Settings struct {
 	Lang            string           `json:"lang"`   // "tr" | "en"
 	Snow            bool             `json:"snow"`
 	Volume          float64          `json:"volume"`
+	AudioKbps       int              `json:"audioKbps"` // 0 = auto; 48 | 64 | 128 | 160
 	Liked           []ytm.Item       `json:"liked"`
 	Recent          []ytm.Item       `json:"recent"`
 	Playlists       []ytm.Item       `json:"playlists"`
@@ -36,6 +37,17 @@ type Settings struct {
 
 func Default() Settings {
 	return Settings{Onboarded: false, Theme: "dark", Accent: "bordo", Lang: "tr", Snow: true, Volume: 0.8}
+}
+
+// NormalizeAudioKbps maps an audio quality preference to one of the offered
+// kbps targets, falling back to automatic (0) for unknown values.
+func NormalizeAudioKbps(kbps int) int {
+	switch kbps {
+	case 48, 64, 128, 160:
+		return kbps
+	default:
+		return 0
+	}
 }
 
 type Store struct {
@@ -77,6 +89,7 @@ func (s *Store) Load() Settings {
 	if st.Volume < 0 || st.Volume > 1 {
 		st.Volume = 0.8
 	}
+	st.AudioKbps = NormalizeAudioKbps(st.AudioKbps)
 	if st.Liked == nil {
 		st.Liked = []ytm.Item{}
 	}

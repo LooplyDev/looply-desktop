@@ -16,6 +16,7 @@ func TestStateRoundTrip(t *testing.T) {
 	in.Lang = "en"
 	in.Snow = false
 	in.Volume = 0.42
+	in.AudioKbps = 128
 	in.Liked = []ytm.Item{{Kind: "song", ID: "abcdefghijk", Title: "Şarkı", Artist: "Sanatçı"}}
 	in.Recent = []ytm.Item{{Kind: "song", ID: "abcdefghijk", Title: "Şarkı"}}
 	in.Playlists = []ytm.Item{{Kind: "playlist", ID: "PL123", Title: "Liste"}}
@@ -28,7 +29,7 @@ func TestStateRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parse: %v", err)
 	}
-	if out.Theme != "light" || out.Accent != "mono" || out.Lang != "en" || out.Snow || out.Volume != 0.42 || !out.Onboarded {
+	if out.Theme != "light" || out.Accent != "mono" || out.Lang != "en" || out.Snow || out.Volume != 0.42 || out.AudioKbps != 128 || !out.Onboarded {
 		t.Fatalf("settings mismatch: %+v", out)
 	}
 	if len(out.Liked) != 1 || out.Liked[0].ID != "abcdefghijk" || out.Liked[0].Title != "Şarkı" {

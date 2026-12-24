@@ -140,6 +140,70 @@ func TestNormalize(t *testing.T) {
 	}
 }
 
+func TestLrcRedIndentedLyricsFile(t *testing.T) {
+	// lrc.red writes the list items indented under lines:, with two more
+	// spaces for the word list.
+	src := `version: '1.0'
+metadata:
+  title: "Creep"
+lines:
+  - text: "When you were here"
+    start_ms: 19764
+    end_ms: 21900
+    words:
+      - text: "When "
+        start_ms: 19764
+        end_ms: 20105
+      - text: "you were "
+        start_ms: 20105
+        end_ms: 20326
+      - text: "here"
+        start_ms: 20326
+        end_ms: 21900
+`
+	lines := ParseLyricsFile(src)
+	if len(lines) != 1 || len(lines[0].Words) != 3 {
+		t.Fatalf("want 1 line with 3 words, got %+v", lines)
+	}
+	if lines[0].Text != "When you were here" || math.Abs(lines[0].Time-19.764) > 0.001 || math.Abs(lines[0].End-21.9) > 0.001 {
+		t.Errorf("line = %+v", lines[0])
+	}
+	if lines[0].Words[2].Text != "here" || math.Abs(lines[0].Words[2].Time-20.326) > 0.001 {
+		t.Errorf("word = %+v", lines[0].Words[2])
+	}
+}
+
+func TestLrcRedHitSelection(t *testing.T) {
+	hit := lrcHit{ISRC: "GBAYE9200070", Title: "Creep", Artist: "Radiohead", Duration: 238}
+	if !lrcHitConfident(hit, "creep", "radiohead") {
+		t.Fatal("exact hit should be confident")
+	}
+	miss := lrcHit{ISRC: "X", Title: "Different Song", Artist: "Someone Else", Duration: 200}
+	if lrcHitConfident(miss, "creep", "radiohead") {
+		t.Fatal("unrelated hit must be rejected")
+	}
+	if lrcHitScore(hit, "creep", "radiohead", 238) <= lrcHitScore(miss, "creep", "radiohead", 200) {
+		t.Fatal("matching hit should score higher")
+	}
+	if lrcHitConfident(lrcHit{Title: "Creep", Artist: "Radiohead"}, "creep", "radiohead") {
+		t.Fatal("hit without ISRC must be rejected")
+	}
+}
+
+func TestBuildSetsSourceAttribution(t *testing.T) {
+	rec := &record{
+		TrackName:  "Creep",
+		ArtistName: "Radiohead",
+		SyncedLyrics: "[00:19.76]When you were here\n",
+		source:     "lrc.red",
+		sourceURL:  "https://lrc.red/s/GBAYE9200070",
+	}
+	res := build(rec)
+	if res.Source != "lrc.red" || res.SourceURL != "https://lrc.red/s/GBAYE9200070" {
+		t.Fatalf("attribution lost: %+v", res)
+	}
+}
+
 func TestScorePrefersSyncedAndCloseDuration(t *testing.T) {
 	synced := &record{TrackName: "Blinding Lights", ArtistName: "The Weeknd", Duration: 200, SyncedLyrics: "[00:01.00]hi"}
 	plain := &record{TrackName: "Blinding Lights", ArtistName: "The Weeknd", Duration: 200, PlainLyrics: "hi"}

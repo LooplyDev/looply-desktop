@@ -1,10 +1,12 @@
-// Package lyrics looks up time-synced song lyrics from LRCLIB (lrclib.net).
+// Package lyrics looks up time-synced song lyrics from LRCLIB (lrclib.net)
+// and lrc.red.
 //
 // LRCLIB is a free, key-less community lyrics database. It exposes /api/get
-// for a single exact match and /api/search for a list of candidates. This
-// package normalises noisy YouTube Music titles, tries the exact lookup
-// first, falls back to search, and parses LRC timestamps into plain
-// {time, text} lines the player can follow in real time.
+// for a single exact match and /api/search for a list of candidates. lrc.red
+// offers a key-less search index with word-level timing files. This package
+// normalises noisy YouTube Music titles, queries both sources concurrently,
+// prefers word-synced results, and parses timestamps into {time, text} lines
+// the player can follow in real time.
 package lyrics
 
 import (
@@ -24,8 +26,9 @@ import (
 )
 
 const (
-	apiBase   = "https://lrclib.net/api"
-	userAgent = "Looply/0.2.6 (https://looplybeta.gt.tc)"
+	apiBase    = "https://lrclib.net/api"
+	lrcRedBase = "https://lrc.red"
+	userAgent  = "Looply/0.2.7 (https://looplybeta.gt.tc)"
 )
 
 // Word is one timed word inside a lyric line. Text keeps its original
@@ -53,6 +56,8 @@ type Result struct {
 	Plain        string `json:"plain,omitempty"`
 	TrackName    string `json:"trackName,omitempty"`
 	ArtistName   string `json:"artistName,omitempty"`
+	Source       string `json:"source,omitempty"`
+	SourceURL    string `json:"sourceUrl,omitempty"`
 }
 
 // record mirrors the JSON LRCLIB returns from /api/get and /api/search.
@@ -66,6 +71,9 @@ type record struct {
 	SyncedLyrics string  `json:"syncedLyrics"`
 	HasWordSync  bool    `json:"hasWordSync"`
 	LyricsFile   string  `json:"lyricsfile"`
+
+	source    string
+	sourceURL string
 }
 
 type cacheEntry struct {
@@ -73,7 +81,7 @@ type cacheEntry struct {
 	expires time.Time
 }
 
-// Client is a small, cached LRCLIB client. It is safe for concurrent use.
+// Client is a small, cached lyrics client. It is safe for concurrent use.
 type Client struct {
 	http  *http.Client
 	mu    sync.Mutex
@@ -82,8 +90,12 @@ type Client struct {
 
 // New returns a Client ready to use.
 func New() *Client {
+	tr := http.DefaultTransport.(*http.Transport).Clone()
+	tr.MaxIdleConns = 64
+	tr.MaxIdleConnsPerHost = 16
+	tr.IdleConnTimeout = 90 * time.Second
 	return &Client{
-		http:  &http.Client{Timeout: 12 * time.Second},
+		http:  &http.Client{Timeout: 12 * time.Second, Transport: tr},
 		cache: make(map[string]cacheEntry),
 	}
 }
@@ -96,7 +108,8 @@ func (c *Client) Clear() {
 }
 
 // Lookup finds lyrics for a track. A missing song is not an error: the
-// Result simply has Found == false.
+// Result simply has Found == false. LRCLIB and lrc.red are queried in
+// parallel; lrc.red results win ties when they carry word-level timings.
 func (c *Client) Lookup(ctx context.Context, title, artist string, duration float64) (*Result, error) {
 	title = strings.TrimSpace(title)
 	artist = strings.TrimSpace(artist)
@@ -110,33 +123,242 @@ func (c *Client) Lookup(ctx context.Context, title, artist string, duration floa
 
 	cleanTitle, cleanArtist := normalize(title), normalize(artist)
 
-	// 1) Exact lookup. LRCLIB matches names literally, so try the raw title
-	//    first and then the cleaned one.
-	rec := c.get(ctx, title, artist, duration)
-	if rec == nil && cleanTitle != "" && (cleanTitle != strings.ToLower(title) || cleanArtist != strings.ToLower(artist)) {
-		rec = c.get(ctx, cleanTitle, cleanArtist, duration)
-	}
+	results := make(chan *record, 2)
+	go func() {
+		results <- c.lookupLRCLIB(ctx, title, artist, cleanTitle, cleanArtist, duration)
+	}()
+	go func() {
+		lctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		defer cancel()
+		results <- c.lookupLrcRed(lctx, cleanTitle, cleanArtist, title, artist, duration)
+	}()
 
-	// 2) Search fallback when the exact lookup missed, or matched only
-	//    unsynced lyrics while a synced variant may still exist.
-	if rec == nil || !usable(rec) {
-		if alt, _ := c.search(ctx, cleanTitle, cleanArtist, title, artist, duration); alt != nil {
-			rec = alt
+	var best *record
+	bestScore := math.Inf(-1)
+	consider := func(rec *record) {
+		if rec == nil {
+			return
 		}
-	} else if rec.SyncedLyrics == "" && !rec.Instrumental {
-		if alt, sc := c.search(ctx, cleanTitle, cleanArtist, title, artist, duration); alt != nil && alt.SyncedLyrics != "" && sc >= 105 {
-			rec = alt
+		sc := candidateScore(rec, cleanTitle, cleanArtist, duration)
+		if sc > bestScore || (sc == bestScore && rec.source == "lrc.red" && best != nil && best.source != "lrc.red") {
+			best, bestScore = rec, sc
 		}
 	}
-
-	if rec == nil {
+	// Wait for the first source, then give the other a short grace period so
+	// both can compete. An lrc.red result with word timings cannot be
+	// meaningfully improved on, so return immediately when one arrives.
+	pending := 2
+	first := <-results
+	pending--
+	consider(first)
+	if first == nil || first.source != "lrc.red" || wordSyncBonus(first) == 0 {
+		grace := 900 * time.Millisecond
+		if wordSyncBonus(first) > 0 {
+			grace = 400 * time.Millisecond
+		}
+		timer := time.NewTimer(grace)
+		defer timer.Stop()
+		for pending > 0 {
+			select {
+			case rec := <-results:
+				pending--
+				consider(rec)
+			case <-timer.C:
+				pending = 0
+			case <-ctx.Done():
+				pending = 0
+			}
+		}
+	}
+	if best == nil {
 		res := emptyResult()
 		c.store(key, res, 10*time.Minute)
 		return res, nil
 	}
-	res := build(rec)
+	res := build(best)
 	c.store(key, res, 30*time.Minute)
 	return res, nil
+}
+
+func candidateScore(rec *record, cleanTitle, cleanArtist string, duration float64) float64 {
+	return score(rec, cleanTitle, cleanArtist, duration) + wordSyncBonus(rec)
+}
+
+// lookupLRCLIB runs the LRCLIB exact lookup and search fallback.
+func (c *Client) lookupLRCLIB(ctx context.Context, rawTitle, rawArtist, cleanTitle, cleanArtist string, duration float64) *record {
+	var rec *record
+	lowerTitle, lowerArtist := strings.ToLower(rawTitle), strings.ToLower(rawArtist)
+	if cleanTitle != "" && (cleanTitle != lowerTitle || cleanArtist != lowerArtist) {
+		// Run the raw and cleaned exact lookups concurrently; the raw title is
+		// still preferred when both hit.
+		ch := make(chan *record, 2)
+		go func() { ch <- c.get(ctx, rawTitle, rawArtist, duration) }()
+		go func() { ch <- c.get(ctx, cleanTitle, cleanArtist, duration) }()
+		raw := <-ch
+		clean := <-ch
+		if usable(raw) {
+			rec = raw
+		} else if usable(clean) {
+			rec = clean
+		}
+	} else {
+		rec = c.get(ctx, rawTitle, rawArtist, duration)
+	}
+
+	// Search fallback when the exact lookup missed, or matched only unsynced
+	// lyrics while a synced variant may still exist.
+	if rec == nil || !usable(rec) {
+		if alt, _ := c.search(ctx, cleanTitle, cleanArtist, rawTitle, rawArtist, duration); alt != nil {
+			rec = alt
+		}
+	} else if rec.SyncedLyrics == "" && rec.LyricsFile == "" && !rec.Instrumental {
+		if alt, sc := c.search(ctx, cleanTitle, cleanArtist, rawTitle, rawArtist, duration); alt != nil && alt.SyncedLyrics != "" && sc >= 105 {
+			rec = alt
+		}
+	}
+	if rec != nil {
+		rec.source = "lrclib"
+		rec.sourceURL = "https://lrclib.net"
+	}
+	return rec
+}
+
+// lookupLrcRed searches lrc.red by title and artist, then downloads the
+// word-timed YAML lyricsfile (falling back to enhanced LRC).
+func (c *Client) lookupLrcRed(ctx context.Context, cleanTitle, cleanArtist, rawTitle, rawArtist string, duration float64) *record {
+	var queries []string
+	addQ := func(s string) {
+		s = strings.TrimSpace(s)
+		if s == "" {
+			return
+		}
+		for _, old := range queries {
+			if strings.EqualFold(old, s) {
+				return
+			}
+		}
+		queries = append(queries, s)
+	}
+	addQ(cleanTitle + " " + cleanArtist)
+	if strings.ToLower(rawTitle) != cleanTitle || strings.ToLower(rawArtist) != cleanArtist {
+		addQ(rawTitle + " " + rawArtist)
+	}
+	addQ(cleanTitle)
+
+	for _, q := range queries {
+		hits := c.lrcRedSearch(ctx, q)
+		if len(hits) == 0 {
+			continue
+		}
+		sort.SliceStable(hits, func(i, j int) bool {
+			return lrcHitScore(hits[i], cleanTitle, cleanArtist, duration) > lrcHitScore(hits[j], cleanTitle, cleanArtist, duration)
+		})
+		for _, hit := range hits {
+			if !lrcHitConfident(hit, cleanTitle, cleanArtist) {
+				continue
+			}
+			if rec := c.lrcRedFetch(ctx, hit); rec != nil {
+				return rec
+			}
+			// Only try the next hit when the best one had no usable file.
+			break
+		}
+	}
+	return nil
+}
+
+type lrcHit struct {
+	ISRC     string  `json:"isrc"`
+	Title    string  `json:"title"`
+	Artist   string  `json:"artist"`
+	Album    string  `json:"album"`
+	Year     int     `json:"year"`
+	Duration float64 `json:"duration"`
+}
+
+func (c *Client) lrcRedSearch(ctx context.Context, q string) []lrcHit {
+	var out struct {
+		Hits []lrcHit `json:"hits"`
+	}
+	code, err := c.fetch(ctx, lrcRedBase+"/search.json?q="+url.QueryEscape(q), &out)
+	if err != nil || code != http.StatusOK {
+		return nil
+	}
+	hits := out.Hits
+	if len(hits) > 12 {
+		hits = hits[:12]
+	}
+	return hits
+}
+
+func lrcHitScore(hit lrcHit, cleanTitle, cleanArtist string, duration float64) float64 {
+	s := 0.0
+	if duration > 0 && hit.Duration > 0 {
+		if d := math.Abs(hit.Duration - duration); d < 30 {
+			s += 30 - d
+		}
+	}
+	s += 40 * textSim(cleanTitle, normalize(hit.Title))
+	s += 30 * textSim(cleanArtist, normalize(hit.Artist))
+	return s
+}
+
+func lrcHitConfident(hit lrcHit, cleanTitle, cleanArtist string) bool {
+	if strings.TrimSpace(hit.ISRC) == "" {
+		return false
+	}
+	titleSim := textSim(cleanTitle, normalize(hit.Title))
+	if titleSim < 0.6 {
+		return false
+	}
+	if cleanArtist != "" && textSim(cleanArtist, normalize(hit.Artist)) < 0.35 {
+		return false
+	}
+	return true
+}
+
+func (c *Client) lrcRedFetch(ctx context.Context, hit lrcHit) *record {
+	isrc := strings.TrimSpace(hit.ISRC)
+	base := lrcRedBase + "/s/" + url.PathEscape(isrc)
+	rec := &record{
+		TrackName:  hit.Title,
+		ArtistName: hit.Artist,
+		Duration:   hit.Duration,
+		source:     "lrc.red",
+		sourceURL:  base,
+	}
+	if code, text, err := c.fetchText(ctx, base+".lyricsfile.yaml"); err == nil && code == http.StatusOK && strings.TrimSpace(text) != "" {
+		if lines := ParseLyricsFile(text); len(lines) > 0 {
+			rec.LyricsFile = text
+			rec.HasWordSync = hasWordTiming(lines)
+			return rec
+		}
+	}
+	if code, text, err := c.fetchText(ctx, base+".lrc"); err == nil && code == http.StatusOK && strings.TrimSpace(text) != "" {
+		if lines := ParseLRC(text); len(lines) > 0 {
+			rec.SyncedLyrics = text
+			return rec
+		}
+	}
+	return nil
+}
+
+// wordSyncBonus rewards candidates that provide per-word timings so the
+// player can render the karaoke effects.
+func wordSyncBonus(rec *record) float64 {
+	if rec == nil {
+		return 0
+	}
+	if rec.HasWordSync {
+		return 12
+	}
+	if strings.Contains(rec.LyricsFile, "words:") {
+		return 12
+	}
+	if wordTsRe.MatchString(rec.SyncedLyrics) {
+		return 12
+	}
+	return 0
 }
 
 // get performs the exact /api/get lookup. It returns nil on any miss.
@@ -183,28 +405,42 @@ func (c *Client) search(ctx context.Context, cleanTitle, cleanArtist, rawTitle, 
 		add([][2]string{{"q", q}})
 	}
 
+	type hit struct {
+		rec   *record
+		score float64
+	}
 	var best *record
 	bestScore := math.Inf(-1)
-	for i, q := range queries {
-		var list []record
-		code, err := c.fetch(ctx, apiBase+"/search?"+q.Encode(), &list)
-		if err != nil || code != http.StatusOK {
-			continue
-		}
-		for j := range list {
-			rec := &list[j]
-			if !usable(rec) {
-				continue
+	ch := make(chan hit, len(queries))
+	for _, q := range queries {
+		go func(q url.Values) {
+			var list []record
+			code, err := c.fetch(ctx, apiBase+"/search?"+q.Encode(), &list)
+			if err != nil || code != http.StatusOK {
+				ch <- hit{}
+				return
 			}
-			sc := score(rec, cleanTitle, cleanArtist, duration)
-			if sc > bestScore {
-				bestScore = sc
-				best = rec
+			var local *record
+			localScore := math.Inf(-1)
+			for j := range list {
+				rec := &list[j]
+				if !usable(rec) {
+					continue
+				}
+				sc := score(rec, cleanTitle, cleanArtist, duration)
+				if sc > localScore {
+					localScore = sc
+					local = rec
+				}
 			}
-		}
-		// The first query is the most specific; stop early on a confident hit.
-		if i == 0 && best != nil && bestScore >= 105 {
-			break
+			ch <- hit{rec: local, score: localScore}
+		}(q)
+	}
+	for range queries {
+		h := <-ch
+		if h.rec != nil && h.score > bestScore {
+			bestScore = h.score
+			best = h.rec
 		}
 	}
 	return best, bestScore
@@ -214,7 +450,7 @@ func (c *Client) search(ctx context.Context, cleanTitle, cleanArtist, rawTitle, 
 func score(rec *record, cleanTitle, cleanArtist string, duration float64) float64 {
 	s := 0.0
 	switch {
-	case strings.TrimSpace(rec.SyncedLyrics) != "":
+	case strings.TrimSpace(rec.SyncedLyrics) != "", strings.TrimSpace(rec.LyricsFile) != "":
 		s += 100
 	case rec.Instrumental:
 		s += 40
@@ -270,6 +506,7 @@ func textSim(a, b string) float64 {
 func usable(rec *record) bool {
 	return rec != nil && (rec.Instrumental ||
 		strings.TrimSpace(rec.SyncedLyrics) != "" ||
+		strings.TrimSpace(rec.LyricsFile) != "" ||
 		strings.TrimSpace(rec.PlainLyrics) != "")
 }
 
@@ -279,6 +516,8 @@ func build(rec *record) *Result {
 		Instrumental: rec.Instrumental,
 		TrackName:    rec.TrackName,
 		ArtistName:   rec.ArtistName,
+		Source:       rec.source,
+		SourceURL:    rec.sourceURL,
 		Lines:        []Line{},
 	}
 	if rec.Instrumental {
@@ -377,6 +616,29 @@ func (c *Client) fetch(ctx context.Context, u string, out any) (int, error) {
 		return resp.StatusCode, err
 	}
 	return resp.StatusCode, nil
+}
+
+// fetchText performs one GET request and returns the raw body.
+func (c *Client) fetchText(ctx context.Context, u string) (int, string, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+	if err != nil {
+		return 0, "", err
+	}
+	req.Header.Set("User-Agent", userAgent)
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return 0, "", err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
+		return resp.StatusCode, "", nil
+	}
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 2<<20))
+	if err != nil {
+		return resp.StatusCode, "", err
+	}
+	return resp.StatusCode, string(body), nil
 }
 
 /* ---------- title normalisation ---------- */
