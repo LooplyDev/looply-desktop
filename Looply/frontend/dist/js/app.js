@@ -197,7 +197,7 @@
   const DEFAULTS = { onboarded: false, termsAccepted: false, termsVersion: '', termsAcceptedAt: '', theme: 'dark', accent: 'bordo', lang: 'tr', snow: true, volume: 0.8, audioKbps: 0, liked: [], recent: [], playlists: [], customPlaylists: [] };
   const state = {
     settings: Object.assign({}, DEFAULTS),
-    version: '0.2.7',
+    version: '0.2.8',
     updateStatus: null,
     route: { name: 'home', params: {} },
     stack: [],
@@ -443,7 +443,7 @@
 
   /* ---------- router ---------- */
   const views = {};
-  let navSeq = 0;
+  let navSeq = 0, lastNavDepth = 0;
 
   function go(name, params = {}, replace) {
     const cur = state.route;
@@ -470,8 +470,18 @@
     const seq = ++navSeq;
     const view = $('#view');
     const name = state.route.name;
+    const depth = state.stack.length;
+    const dir = depth > lastNavDepth ? 'forward' : depth < lastNavDepth ? 'back' : 'flat';
+    lastNavDepth = depth;
     syncChrome();
-    if (!keepScroll) { view.scrollTop = 0; view.classList.remove('view-enter'); void view.offsetWidth; view.classList.add('view-enter'); }
+    if (!keepScroll) {
+      view.scrollTop = 0;
+      view.classList.remove('view-enter', 'view-enter-forward', 'view-enter-back');
+      void view.offsetWidth;
+      view.classList.add('view-enter');
+      if (dir === 'forward') view.classList.add('view-enter-forward');
+      else if (dir === 'back') view.classList.add('view-enter-back');
+    }
     const fn = views[name] || views.home;
     try { await fn(view, state.route.params, seq); } catch (e) { if (seq === navSeq) view.innerHTML = stateHTML('cloud_off', t('err.title'), t('err.network'), { act: 'reload', label: t('action.retry') }); }
   }
@@ -481,7 +491,12 @@
     if (r.name === 'collection') title = r.params.title || t('kind.' + (r.params.kind || 'playlist'));
     if (r.name === 'artist') title = r.params.name || t('kind.artist');
     const el = $('#viewTitle');
-    if (el) el.textContent = title;
+    if (el && el.textContent !== title) {
+      el.textContent = title;
+      el.classList.remove('title-enter');
+      void el.offsetWidth;
+      el.classList.add('title-enter');
+    }
     const bb = $('#backBtn');
     if (bb) bb.hidden = state.stack.length === 0;
     $$('.rail-dest').forEach((b) => { if (b.dataset.nav === r.name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
@@ -490,7 +505,22 @@
   /* ---------- audio player ---------- */
   const audio = new Audio();
   audio.preload = 'auto';
-  let loadSeq = 0, retried = false, fallbackTried = false, lastVol = 0.8;
+  let loadSeq = 0, retryTimer = 0, loadWatchdog = 0, retryStep = 0, attemptDead = false, lastVol = 0.8;
+  /* Recovery plan when a resolved stream fails to start: re-resolve with a
+     fresh URL, try again, then fall back to the automatic-quality stream.
+     Short backoff gives transient network errors a moment to clear before
+     the user ever sees a playback error. */
+  const PLAY_RETRY_PLAN = [
+    { delay: 400, fallback: false },
+    { delay: 1000, fallback: false },
+    { delay: 650, fallback: true },
+    { delay: 1500, fallback: true },
+  ];
+  const LOAD_WATCHDOG_MS = 16000;
+  function clearLoadTimers() {
+    if (retryTimer) { clearTimeout(retryTimer); retryTimer = 0; }
+    if (loadWatchdog) { clearTimeout(loadWatchdog); loadWatchdog = 0; }
+  }
 
   function parseDur(s) {
     const p = String(s || '').split(':').map(Number);
@@ -529,18 +559,24 @@
     loadCurrent();
   }
 
-  function loadCurrent() { retried = false; fallbackTried = false; return startLoad(false); }
+  function loadCurrent(fresh) {
+    clearLoadTimers();
+    retryStep = 0;
+    attemptDead = false;
+    return startLoad(!!fresh);
+  }
   /* fresh=true throws away the cached stream URL and asks the backend to
-     resolve the track again — used once when playback of a URL fails. If a
-     chosen quality still cannot be decoded, fallback=true requests the
-     automatic stream before giving up. */
+     resolve the track again. fallback=true requests the automatic-quality
+     stream, used when the user's selected bitrate cannot be decoded. */
   async function startLoad(fresh, fallback) {
+    clearLoadTimers();
     const item = state.queue[state.index];
     if (!item) return;
     state.current = item;
     state.time = 0;
     state.duration = parseDur(item.duration);
     state.loading = true;
+    attemptDead = false;
     loadLyrics(item);
     syncPlayer(); syncRows(); renderQueue();
     const seq = ++loadSeq;
@@ -554,20 +590,53 @@
       if (fresh || fallback) { try { audio.pause(); } catch (err) {} }
       audio.src = url;
       audio.volume = clamp01(state.settings.volume);
+      loadWatchdog = setTimeout(() => {
+        loadWatchdog = 0;
+        if (seq === loadSeq) handleLoadFailure(seq);
+      }, LOAD_WATCHDOG_MS);
       await audio.play();
       if (seq !== loadSeq) return;
+      clearLoadTimers();
       state.loading = false; state.playing = true;
+      state.time = 0;
+      retryStep = 0;
       syncPlayer(); syncRows();
       markRecent(item);
       ensureQueue();
     } catch (e) {
       if (seq !== loadSeq) return;
-      if (!retried) { retried = true; startLoad(true); return; }
-      if (!fallbackTried && normalizeQuality(state.settings.audioKbps) !== 0 && A.ResolveFallback) { fallbackTried = true; startLoad(true, true); return; }
-      state.loading = false; state.playing = false;
-      syncPlayer(); syncRows();
-      toast(t('toast.playError'));
+      handleLoadFailure(seq);
     }
+  }
+  function handleLoadFailure(seq) {
+    if (seq !== loadSeq || attemptDead) return;
+    attemptDead = true;
+    clearLoadTimers();
+    if (!state.current) return;
+    try { audio.pause(); } catch (e) {}
+    schedulePlayRetry();
+  }
+  function schedulePlayRetry() {
+    const A = api();
+    if (!A || !state.current || retryStep >= PLAY_RETRY_PLAN.length) { failPlayback(); return; }
+    const step = PLAY_RETRY_PLAN[retryStep++];
+    const useFallback = !!step.fallback && typeof A.ResolveFallback === 'function';
+    const seq = loadSeq;
+    state.loading = true;
+    state.playing = false;
+    syncPlayer(); syncRows();
+    clearLoadTimers();
+    retryTimer = setTimeout(() => {
+      retryTimer = 0;
+      if (seq !== loadSeq) return;
+      startLoad(true, useFallback);
+    }, step.delay);
+  }
+  function failPlayback() {
+    clearLoadTimers();
+    state.loading = false; state.playing = false;
+    syncPlayer(); syncRows();
+    toast(t('toast.playError'));
   }
   async function markRecent(item) {
     const A = api(); if (!A) return;
@@ -616,8 +685,9 @@
   }
   function togglePlay() {
     if (!state.current || state.loading) return;
+    if (audio.error || attemptDead) { loadCurrent(true); return; }
     if (!audio.src) { loadCurrent(); return; }
-    if (audio.paused) audio.play().catch(() => {}); else audio.pause();
+    if (audio.paused) audio.play().catch(() => { if (audio.error) handleLoadFailure(loadSeq); }); else audio.pause();
   }
   function cycleRepeat() {
     state.repeat = state.repeat === 'off' ? 'all' : state.repeat === 'all' ? 'one' : 'off';
@@ -634,12 +704,8 @@
     next(true);
   });
   audio.addEventListener('error', () => {
-    if (state.loading || !state.current || !audio.error) return;
-    if (!retried) { retried = true; startLoad(true); return; }
-    if (!fallbackTried && normalizeQuality(state.settings.audioKbps) !== 0 && api() && api().ResolveFallback) { fallbackTried = true; startLoad(true, true); return; }
-    state.playing = false;
-    syncPlayer(); syncRows();
-    toast(t('toast.playError'));
+    if (!state.current || !audio.error) return;
+    handleLoadFailure(loadSeq);
   });
 
   /* ---------- player UI ---------- */
@@ -694,15 +760,25 @@
     const btn = $('#plVolBtn');
     if (btn) btn.innerHTML = icon(v === 0 ? 'volume_off' : v < 0.5 ? 'volume_down' : 'volume_up', 22);
   }
+  let playerArtKey = null;
   function syncPlayer() {
     const c = state.current;
     const art = $('#plArt');
+    const artKey = c ? ((c.id || '') + '|' + (c.thumb || '')) : '';
+    if (artKey !== playerArtKey) {
+      playerArtKey = artKey;
+      if (c) {
+        art.innerHTML = `<span class="ph">${icon('music_note', 24)}</span>` + (c.thumb ? `<img src="${esc(c.thumb)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : '');
+      } else {
+        art.innerHTML = `<span class="ph">${icon('music_note', 24)}</span>`;
+      }
+      const meta = $('.pl-meta');
+      if (meta) { meta.classList.remove('is-switching'); void meta.offsetWidth; meta.classList.add('is-switching'); }
+    }
     if (c) {
-      art.innerHTML = `<span class="ph">${icon('music_note', 24)}</span>` + (c.thumb ? `<img src="${esc(c.thumb)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : '');
       $('#plTitle').textContent = c.title || '';
       $('#plSub').textContent = c.artist || c.subtitle || '';
     } else {
-      art.innerHTML = `<span class="ph">${icon('music_note', 24)}</span>`;
       $('#plTitle').textContent = t('player.nothing');
       $('#plSub').textContent = t('player.hint');
     }
@@ -1983,6 +2059,29 @@
     }, () => saveSettings());
   }
 
+  /* ---------- material pointer ripple ---------- */
+  function setupRipple() {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const hostSel = '.btn-filled, .btn-tonal, .btn-text, .icon-btn, .play-btn, .card-play, .segmented button, .chip, .swatch, .card, .row, .q-row, .sug, .liked-card, button.set-row, .rail-dest';
+    document.addEventListener('pointerdown', (e) => {
+      if (e.button !== undefined && e.button !== 0) return;
+      const t = e.target instanceof Element ? e.target : null;
+      const host = t && t.closest(hostSel);
+      if (!host || host.disabled) return;
+      host.classList.add('m3-ripple-host');
+      const r = host.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const size = Math.max(r.width, r.height) * 2;
+      const rip = document.createElement('span');
+      rip.className = 'm3-ripple';
+      rip.style.width = rip.style.height = size + 'px';
+      rip.style.left = (e.clientX - r.left) + 'px';
+      rip.style.top = (e.clientY - r.top) + 'px';
+      host.appendChild(rip);
+      setTimeout(() => { if (rip.parentNode) rip.parentNode.removeChild(rip); }, 600);
+    }, { passive: true });
+  }
+
   /* ---------- boot ---------- */
   async function boot() {
     const A = await waitForApi();
@@ -2002,6 +2101,7 @@
     applyTheme();
     audio.volume = clamp01(state.settings.volume);
     bindPlayer();
+    setupRipple();
     syncPlayer();
     syncObControls();
 

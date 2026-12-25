@@ -135,6 +135,11 @@ func (r *Resolver) Resolve(videoID string) (string, error) {
 // handed out earlier may have gone stale or been signed for the wrong client.
 func (r *Resolver) ResolveFresh(videoID string) (string, error) {
 	r.Forget(videoID)
+	// Also drop the cached watch session so a retry starts from a clean
+	// visitor cookie instead of repeating a request the server just rejected.
+	r.sessMu.Lock()
+	r.sess = nil
+	r.sessMu.Unlock()
 	return r.Resolve(videoID)
 }
 
