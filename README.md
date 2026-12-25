@@ -49,20 +49,5 @@ Looply/internal/stream/bin/yt-dlp.exe
 
 ## Derleme
 
-```powershell
-cd Looply
-wails build            # -> build/bin/Looply.exe
-wails build -nsis      # -> build/bin/Looply-<sürüm>-amd64-installer.exe (Windows kurulum paketi)
-wails dev              # canlı geliştirme
-```
 
-## Repoya dahil edilmeyenler
 
-Aşağıdaki dosyalar `.gitignore` ile hariç tutulur:
-
-| Hariç tutulan | Neden |
-| --- | --- |
-| `Looply.exe`, `Looply-amd64-installer.exe`, `Looply/build/bin/`, `Looply/build/windows/installer/tmp/` | Derleme çıktıları (ikili dosyalar) |
-| `Looply/internal/stream/bin/yt-dlp.exe` | Üçüncü parti ikili; derlemeden önce indirilir |
-| `home.html`, `auth.js`, `enhance.js` | Eski web prototipi; `home.html` içinde gömülü API anahtarları var |
-| `.env*`, `*.key`, `*.pem`, `*.log`, `secrets.*` | Yerel sırlar / ortam dosyaları |
