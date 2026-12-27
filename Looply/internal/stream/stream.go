@@ -178,6 +178,13 @@ func (r *Resolver) ResolveFallback(videoID string) (string, error) {
 	return r.resolveAt(videoID, 0)
 }
 
+// ResolveAt resolves a stream at an explicit bitrate target (0 = automatic)
+// without touching the playback cache. Offline downloads use it so their
+// quality stays independent from the playback quality setting.
+func (r *Resolver) ResolveAt(videoID string, quality int) (string, error) {
+	return r.resolveAt(videoID, NormalizeQualityKbps(quality))
+}
+
 func (r *Resolver) resolveAt(videoID string, quality int) (string, error) {
 	// Fast path: talk to YouTube's player endpoints directly (no process
 	// spawn, no JS runtime). yt-dlp remains the fallback.

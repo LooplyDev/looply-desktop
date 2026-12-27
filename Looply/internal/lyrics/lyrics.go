@@ -21,6 +21,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unicode"
 )
@@ -28,7 +29,7 @@ import (
 const (
 	apiBase    = "https://lrclib.net/api"
 	lrcRedBase = "https://lrc.red"
-	userAgent  = "Looply/0.2.8 (https://looplybeta.gt.tc)"
+	userAgent  = "Looply/0.2.9 (https://looplybeta.gt.tc)"
 )
 
 // Word is one timed word inside a lyric line. Text keeps its original
@@ -123,12 +124,15 @@ func (c *Client) Lookup(ctx context.Context, title, artist string, duration floa
 
 	cleanTitle, cleanArtist := normalize(title), normalize(artist)
 
+	var reachable atomic.Bool
+	tctx := context.WithValue(ctx, reachKey{}, &reachable)
+
 	results := make(chan *record, 2)
 	go func() {
-		results <- c.lookupLRCLIB(ctx, title, artist, cleanTitle, cleanArtist, duration)
+		results <- c.lookupLRCLIB(tctx, title, artist, cleanTitle, cleanArtist, duration)
 	}()
 	go func() {
-		lctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		lctx, cancel := context.WithTimeout(tctx, 5*time.Second)
 		defer cancel()
 		results <- c.lookupLrcRed(lctx, cleanTitle, cleanArtist, title, artist, duration)
 	}()
@@ -172,7 +176,11 @@ func (c *Client) Lookup(ctx context.Context, title, artist string, duration floa
 	}
 	if best == nil {
 		res := emptyResult()
-		c.store(key, res, 10*time.Minute)
+		// A network failure is not "no lyrics": only cache a miss when at
+		// least one source actually answered, so coming back online retries.
+		if reachable.Load() {
+			c.store(key, res, 10*time.Minute)
+		}
 		return res, nil
 	}
 	res := build(best)
@@ -591,6 +599,14 @@ func (c *Client) store(key string, res *Result, ttl time.Duration) {
 	c.cache[key] = cacheEntry{res: res, expires: time.Now().Add(ttl)}
 }
 
+type reachKey struct{}
+
+func markReachable(ctx context.Context) {
+	if p, ok := ctx.Value(reachKey{}).(*atomic.Bool); ok && p != nil {
+		p.Store(true)
+	}
+}
+
 // fetch performs one GET request and decodes the JSON body into out.
 func (c *Client) fetch(ctx context.Context, u string, out any) (int, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
@@ -603,6 +619,7 @@ func (c *Client) fetch(ctx context.Context, u string, out any) (int, error) {
 	if err != nil {
 		return 0, err
 	}
+	markReachable(ctx)
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
@@ -629,6 +646,7 @@ func (c *Client) fetchText(ctx context.Context, u string) (int, string, error) {
 	if err != nil {
 		return 0, "", err
 	}
+	markReachable(ctx)
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))

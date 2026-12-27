@@ -24,7 +24,8 @@ func main() {
 		Frameless:        false,
 		BackgroundColour: &options.RGBA{R: 29, G: 16, B: 16, A: 255},
 		AssetServer: &assetserver.Options{
-			Assets: assets,
+			Assets:     assets,
+			Middleware: app.OfflineAssetHandler,
 		},
 		OnStartup: app.startup,
 		Bind: []interface{}{

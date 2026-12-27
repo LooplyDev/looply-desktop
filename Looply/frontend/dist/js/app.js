@@ -37,6 +37,7 @@
       'col.play': 'Oynat', 'col.shuffle': 'Karıştır', 'col.save': 'Listeyi kaydet', 'col.saved': 'Kaydedildi',
       'artist.popular': 'Popüler', 'artist.albums': 'Albümler', 'artist.singles': "Tekliler ve EP'ler",
       'lib.liked': 'Beğendiklerim', 'lib.likedSub': '{n} şarkı', 'lib.likedEmpty': 'Beğendiğin şarkılar burada birikir.',
+      'lib.downloads': 'İndirilenler', 'lib.downloadsEmpty': 'Çevrimdışı dinlemek için indirdiğin şarkılar burada görünür.',
       'lib.recent': 'Son çalınanlar', 'lib.recentEmpty': 'Henüz bir şey dinlemedin. Aramaya başlayarak müzik keşfedebilirsin.', 'lib.clearRecent': 'Geçmişi temizle',
       'lib.playlists': 'Kaydedilen çalma listeleri', 'lib.playlistsEmpty': 'Kaydettiğin çalma listeleri burada görünür.',
       'lib.myPlaylists': 'Çalma listelerim', 'lib.myPlaylistsEmpty': 'Henüz kendi çalma listen yok. Yeni bir liste oluşturup şarkı ekleyebilirsin.', 'lib.newPlaylist': 'Yeni liste',
@@ -48,6 +49,7 @@
       'set.appearance': 'Görünüm', 'set.theme': 'Tema', 'set.themeHint': 'Açık veya koyu arayüz', 'set.snow': 'Kar efekti', 'set.snowHint': 'Arka planda hafif kar taneleri',
       'set.language': 'Dil', 'set.languageHint': 'Menüler ve içerik dili', 'set.playback': 'Oynatma', 'set.volume': 'Ses düzeyi', 'set.volumeHint': 'Oynatıcının varsayılan sesi',
       'set.audioQuality': 'Ses kalitesi', 'set.audioQualityHint': 'Yeni parçalar için hedef bit hızı', 'quality.auto': 'Otomatik',
+      'set.downloadQuality': 'İndirme kalitesi', 'set.downloadQualityHint': 'Çevrimdışı indirilen parçalar için bit hızı',
       'set.about': 'Hakkında', 'set.site': 'Web sitesi', 'set.siteHint': 'looplybeta.gt.tc', 'set.version': 'Sürüm',
       'set.checkUpdates': 'Güncellemeleri kontrol et', 'set.checkUpdatesHint': 'Sürüm {v} · Yeni sürümler otomatik indirilir ve kurulur',
       'upd.checking': 'Kontrol ediliyor…', 'upd.uptodate': 'Güncel', 'upd.downloading': 'İndiriliyor %{p}', 'upd.ready': 'Hazır', 'upd.installing': 'Kuruluyor…', 'upd.error': 'Hata',
@@ -63,6 +65,11 @@
       'lyrics.idle': 'Şarkı sözleri için bir parça başlat', 'lyrics.idleHint': 'Çalan şarkının sözleri burada gerçek zamanlı olarak akar.',
       'toast.playError': 'Bu parça şu an oynatılamadı.', 'toast.liked': 'Beğendiklerine eklendi', 'toast.unliked': 'Beğendiklerinden çıkarıldı',
       'toast.saved': 'Çalma listesi kaydedildi', 'toast.unsaved': 'Çalma listesi kaldırıldı', 'toast.recentCleared': 'Geçmiş temizlendi', 'toast.saveError': 'Ayar kaydedilemedi',
+      'dl.download': 'Çevrimdışı indir', 'dl.downloading': 'İndiriliyor %{p}', 'dl.downloaded': 'İndirildi · kaldırmak için tıkla', 'dl.failed': 'İndirilemedi',
+      'dl.done': 'Çevrimdışı için indirildi', 'dl.removed': 'İndirme kaldırıldı', 'dl.failToast': 'Şarkı indirilemedi', 'dl.removeError': 'İndirme kaldırılamadı',
+      'dl.shelfHint': 'Yalnızca bu uygulamada saklanır', 'dl.shelfActive': '{n} indiriliyor',
+      'col.downloadAll': 'Tümünü indir', 'col.downloadingAll': 'İndiriliyor %{p}', 'col.allDownloaded': 'Tümü indirildi',
+      'dl.removeTitle': 'İndirme kaldırılsın mı?', 'dl.removeText': 'Bu şarkının çevrimdışı kopyası bilgisayardan silinecek. Çevrimiçiyken dinlemeye devam edebilirsin.', 'dl.removeConfirm': 'Kaldır',
       'welcome.title': 'Hoş geldin', 'welcome.continue': 'Devam et',
       'terms.eyebrow': 'TERMS OF CONDITIONS', 'terms.title': 'Kullanım Koşulları',
       'terms.updated': 'Son güncelleme: 20 Aralık 2026 · Sürüm 1.0',
@@ -119,6 +126,7 @@
       'col.play': 'Play', 'col.shuffle': 'Shuffle', 'col.save': 'Save playlist', 'col.saved': 'Saved',
       'artist.popular': 'Popular', 'artist.albums': 'Albums', 'artist.singles': 'Singles and EPs',
       'lib.liked': 'Liked songs', 'lib.likedSub': '{n} songs', 'lib.likedEmpty': 'Songs you like will show up here.',
+      'lib.downloads': 'Downloads', 'lib.downloadsEmpty': 'Songs you download for offline listening show up here.',
       'lib.recent': 'Recently played', 'lib.recentEmpty': 'Nothing played yet. Start searching to discover music.', 'lib.clearRecent': 'Clear history',
       'lib.playlists': 'Saved playlists', 'lib.playlistsEmpty': 'Playlists you save will show up here.',
       'lib.myPlaylists': 'My playlists', 'lib.myPlaylistsEmpty': 'You have no playlists yet. Create one and add songs.', 'lib.newPlaylist': 'New playlist',
@@ -130,6 +138,7 @@
       'set.appearance': 'Appearance', 'set.theme': 'Theme', 'set.themeHint': 'Light or dark interface', 'set.snow': 'Snow effect', 'set.snowHint': 'Soft snowflakes drifting in the background',
       'set.language': 'Language', 'set.languageHint': 'Menus and content language', 'set.playback': 'Playback', 'set.volume': 'Volume', 'set.volumeHint': 'Default player volume',
       'set.audioQuality': 'Audio quality', 'set.audioQualityHint': 'Target bitrate for new tracks', 'quality.auto': 'Auto',
+      'set.downloadQuality': 'Download quality', 'set.downloadQualityHint': 'Bitrate for offline downloads',
       'set.about': 'About', 'set.site': 'Website', 'set.siteHint': 'looplybeta.gt.tc', 'set.version': 'Version',
       'set.checkUpdates': 'Check for updates', 'set.checkUpdatesHint': 'Version {v} · New versions are downloaded and installed automatically',
       'upd.checking': 'Checking…', 'upd.uptodate': 'Up to date', 'upd.downloading': 'Downloading {p}%', 'upd.ready': 'Ready', 'upd.installing': 'Installing…', 'upd.error': 'Error',
@@ -145,6 +154,11 @@
       'lyrics.idle': 'Play a song to see its lyrics', 'lyrics.idleHint': 'Lyrics for the playing track scroll here in real time.',
       'toast.playError': 'This track could not be played right now.', 'toast.liked': 'Added to liked songs', 'toast.unliked': 'Removed from liked songs',
       'toast.saved': 'Playlist saved', 'toast.unsaved': 'Playlist removed', 'toast.recentCleared': 'History cleared', 'toast.saveError': 'Could not save settings',
+      'dl.download': 'Download offline', 'dl.downloading': 'Downloading {p}%', 'dl.downloaded': 'Downloaded · click to remove', 'dl.failed': 'Download failed',
+      'dl.done': 'Downloaded for offline listening', 'dl.removed': 'Download removed', 'dl.failToast': 'Could not download the song', 'dl.removeError': 'Could not remove the download',
+      'dl.shelfHint': 'Stored inside this app only', 'dl.shelfActive': '{n} downloading',
+      'col.downloadAll': 'Download all', 'col.downloadingAll': 'Downloading {p}%', 'col.allDownloaded': 'All downloaded',
+      'dl.removeTitle': 'Remove download?', 'dl.removeText': 'The offline copy of this song will be deleted from the computer. You can still stream it while online.', 'dl.removeConfirm': 'Remove',
       'welcome.title': 'Welcome', 'welcome.continue': 'Continue',
       'terms.eyebrow': 'TERMS OF CONDITIONS', 'terms.title': 'Terms of Conditions',
       'terms.updated': 'Last updated: 20 December 2026 · Version 1.0',
@@ -194,11 +208,15 @@
 
   /* ---------- state ---------- */
   const TERMS_VERSION = '1.0';
-  const DEFAULTS = { onboarded: false, termsAccepted: false, termsVersion: '', termsAcceptedAt: '', theme: 'dark', accent: 'bordo', lang: 'tr', snow: true, volume: 0.8, audioKbps: 0, liked: [], recent: [], playlists: [], customPlaylists: [] };
+  const DEFAULTS = { onboarded: false, termsAccepted: false, termsVersion: '', termsAcceptedAt: '', theme: 'dark', accent: 'bordo', lang: 'tr', snow: true, volume: 0.8, audioKbps: 0, downloadKbps: 0, liked: [], recent: [], playlists: [], customPlaylists: [] };
   const state = {
     settings: Object.assign({}, DEFAULTS),
-    version: '0.2.8',
+    version: '0.2.9',
     updateStatus: null,
+    downloads: {},
+    dlItems: {},
+    offline: {},
+    offlineList: [],
     route: { name: 'home', params: {} },
     stack: [],
     queue: [], index: -1, current: null,
@@ -226,6 +244,7 @@
       d.snow = s.snow === undefined ? true : !!s.snow;
       d.volume = typeof s.volume === 'number' ? clamp01(s.volume) : 0.8;
       d.audioKbps = normalizeQuality(s.audioKbps);
+      d.downloadKbps = normalizeQuality(s.downloadKbps);
       d.liked = Array.isArray(s.liked) ? s.liked : [];
       d.recent = Array.isArray(s.recent) ? s.recent : [];
       d.playlists = Array.isArray(s.playlists) ? s.playlists : [];
@@ -331,7 +350,7 @@
       const A = api(); if (!A) return;
       try {
         const res = await A.SaveSettings(state.settings);
-        if (res) ['theme', 'accent', 'lang', 'snow', 'volume', 'audioKbps', 'onboarded', 'termsAccepted', 'termsVersion', 'termsAcceptedAt'].forEach((k) => { if (res[k] !== undefined) state.settings[k] = res[k]; });
+        if (res) ['theme', 'accent', 'lang', 'snow', 'volume', 'audioKbps', 'downloadKbps', 'onboarded', 'termsAccepted', 'termsVersion', 'termsAcceptedAt'].forEach((k) => { if (res[k] !== undefined) state.settings[k] = res[k]; });
       } catch (e) { toast(t('toast.saveError')); }
     }, 140);
   }
@@ -349,6 +368,181 @@
   }
   function isLiked(id) { return (state.settings.liked || []).some((x) => x && x.id === id); }
   function isSaved(id) { return (state.settings.playlists || []).some((x) => x && x.id === id); }
+
+  /* ---------- offline downloads ---------- */
+  function findOffline(id) {
+    return (state.offlineList || []).find((e) => e && e.id === id) || null;
+  }
+  function offlineItems() {
+    return (state.offlineList || []).map((e) => e && e.item).filter((it) => it && it.id);
+  }
+  function downloadBusy(id) {
+    const tr = state.downloads && state.downloads[id];
+    return !!(tr && (tr.state === 'queued' || tr.state === 'resolving' || tr.state === 'downloading'));
+  }
+  function dlPercent(id) {
+    if (findOffline(id)) return 100;
+    const tr = state.downloads && state.downloads[id];
+    if (!tr) return 0;
+    return Math.max(0, Math.min(99, Math.round(Number(tr.progress) || 0)));
+  }
+  function activeDownloads() {
+    const map = state.downloads || {};
+    const items = state.dlItems || {};
+    return Object.keys(map).filter((id) => downloadBusy(id) && items[id]).map((id) => items[id]);
+  }
+  function dlMeta(id) {
+    const tr = state.downloads && state.downloads[id];
+    if (findOffline(id)) return { cls: ' is-done', ic: 'check_circle', title: t('dl.downloaded'), state: 'done', pct: 100 };
+    if (tr && tr.state === 'downloading') {
+      const p = Math.max(0, Math.min(99, Math.round(Number(tr.progress) || 0)));
+      return { cls: ' is-busy', ic: 'progress_activity', title: t('dl.downloading', { p: p }), state: 'downloading', pct: p };
+    }
+    if (tr && (tr.state === 'queued' || tr.state === 'resolving')) return { cls: ' is-busy', ic: 'progress_activity', title: t('dl.downloading', { p: 0 }), state: tr.state, pct: 0 };
+    if (tr && tr.state === 'error') return { cls: ' is-error', ic: 'error', title: t('dl.failed'), state: 'error', pct: -1 };
+    return { cls: '', ic: 'download', title: t('dl.download'), state: 'idle', pct: -1 };
+  }
+  function dlButtonBody(m) {
+    return m.cls.indexOf('is-busy') >= 0 ? `<span class="dl-pct">${m.pct || 0}%</span>` : icon(m.ic, 20);
+  }
+  function dlButtonHTML(id) {
+    const m = dlMeta(id);
+    return `<button class="icon-btn row-dl${m.cls}" type="button" data-download="${esc(id)}" data-dl-state="${m.state}" aria-label="${esc(m.title)}" title="${esc(m.title)}">${dlButtonBody(m)}</button>`;
+  }
+  function setOfflineList(list) {
+    const arr = Array.isArray(list) ? list.filter((e) => e && e.id) : [];
+    state.offlineList = arr;
+    state.offline = {};
+    for (const e of arr) state.offline[e.id] = e;
+    syncDownloads();
+  }
+  function syncDownloads() {
+    $$('[data-download]').forEach((b) => {
+      const m = dlMeta(b.dataset.download);
+      b.className = 'icon-btn row-dl' + m.cls;
+      b.dataset.dlState = m.state;
+      b.setAttribute('aria-label', m.title);
+      b.title = m.title;
+      b.innerHTML = dlButtonBody(m);
+    });
+    syncDownloadAll();
+  }
+  function dlAllHTML(key) {
+    return `<button class="btn-tonal dl-all-btn" type="button" data-act="download-all" data-ctx="${key}" aria-label="${esc(t('col.downloadAll'))}" title="${esc(t('col.downloadAll'))}">${icon('download', 20)}<span>${esc(t('col.downloadAll'))}</span></button>`;
+  }
+  function syncDownloadAll() {
+    $$('.dl-all-btn[data-ctx]').forEach((b) => {
+      const items = ctxs.get(b.dataset.ctx) || [];
+      const ids = [];
+      for (const it of items) if (it && it.kind === 'song' && it.id && ids.indexOf(it.id) < 0) ids.push(it.id);
+      if (!ids.length) { b.disabled = true; b.className = 'btn-tonal dl-all-btn'; return; }
+      let done = 0, busy = 0, sum = 0;
+      for (const id of ids) {
+        if (findOffline(id)) { done++; sum += 100; continue; }
+        if (downloadBusy(id)) { busy++; sum += dlPercent(id); }
+      }
+      let ic = 'download', label = t('col.downloadAll'), cls = '', disabled = false;
+      if (done >= ids.length) { ic = 'check_circle'; label = t('col.allDownloaded'); disabled = true; }
+      else if (busy > 0) { ic = 'progress_activity'; label = t('col.downloadingAll', { p: Math.floor(sum / ids.length) }); cls = ' is-busy'; }
+      b.className = 'btn-tonal dl-all-btn' + cls;
+      b.disabled = disabled;
+      b.innerHTML = icon(ic, 20) + `<span>${esc(label)}</span>`;
+      b.setAttribute('aria-label', label);
+      b.title = label;
+    });
+  }
+  function downloadAll(key) {
+    const items = ctxs.get(key) || [];
+    const seen = {};
+    let started = 0;
+    for (const it of items) {
+      if (!it || it.kind !== 'song' || !it.id || seen[it.id]) continue;
+      seen[it.id] = true;
+      if (!byId.has(it.id)) byId.set(it.id, it);
+      if (findOffline(it.id) || downloadBusy(it.id)) continue;
+      state.dlItems[it.id] = it;
+      startDownload(it.id);
+      started++;
+    }
+    if (!started) {
+      const ids = Object.keys(seen);
+      if (ids.length && ids.every((id) => findOffline(id))) toast(t('col.allDownloaded'));
+    }
+    syncDownloads();
+  }
+  function onDownloadEvent(st) {
+    if (!st || !st.id) return;
+    const id = st.id;
+    const map = state.downloads || (state.downloads = {});
+    if (st.state === 'done') {
+      if (st.entry && st.entry.id) {
+        const list = (state.offlineList || []).filter((e) => e && e.id !== id);
+        list.unshift(st.entry);
+        setOfflineList(list);
+      }
+      delete map[id];
+      if (state.dlItems) delete state.dlItems[id];
+      toast(t('dl.done'));
+      if (state.route.name === 'library') renderRoute(true);
+    } else if (st.state === 'removed') {
+      const list = (state.offlineList || []).filter((e) => e && e.id !== id);
+      if (list.length !== (state.offlineList || []).length) setOfflineList(list);
+      delete map[id];
+      if (state.dlItems) delete state.dlItems[id];
+      if (state.route.name === 'library') renderRoute(true);
+    } else if (st.state === 'idle') {
+      delete map[id];
+      if (state.dlItems) delete state.dlItems[id];
+    } else if (st.state === 'error') {
+      map[id] = { state: 'error', message: st.message || '' };
+      if (state.dlItems) delete state.dlItems[id];
+      toast(t('dl.failToast'));
+    } else if (st.state === 'downloading' || st.state === 'queued' || st.state === 'resolving') {
+      map[id] = { state: st.state, progress: Number(st.progress) || 0 };
+    }
+    syncDownloads();
+  }
+  async function startDownload(id) {
+    const it = byId.get(id);
+    const A = api();
+    if (!it || !A || !A.DownloadTrack) return;
+    if (!state.dlItems) state.dlItems = {};
+    state.dlItems[id] = it;
+    state.downloads[id] = { state: 'queued', progress: 0 };
+    syncDownloads();
+    try {
+      const list = await A.DownloadTrack(it);
+      setOfflineList(list);
+    } catch (e) {
+      delete state.downloads[id];
+      if (state.dlItems) delete state.dlItems[id];
+      toast(t('dl.failToast'));
+      syncDownloads();
+    }
+  }
+  async function cancelDownload(id) {
+    const A = api();
+    if (!A || !A.CancelDownload) return;
+    try {
+      const list = await A.CancelDownload(id);
+      delete state.downloads[id];
+      if (state.dlItems) delete state.dlItems[id];
+      setOfflineList(list);
+    } catch (e) { /* ignore */ }
+    syncDownloads();
+  }
+  async function removeDownload(id) {
+    const A = api();
+    if (!A || !A.RemoveDownload) return;
+    try {
+      const list = await A.RemoveDownload(id);
+      delete state.downloads[id];
+      if (state.dlItems) delete state.dlItems[id];
+      setOfflineList(list);
+      toast(t('dl.removed'));
+      if (state.route.name === 'library') renderRoute(true);
+    } catch (e) { toast(t('dl.removeError')); }
+  }
   function customPlaylists() { return Array.isArray(state.settings.customPlaylists) ? state.settings.customPlaylists : []; }
   function findCustomPlaylist(id) { return customPlaylists().find((p) => p && p.id === id) || null; }
   function newPlaylistId() { return 'cp' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
@@ -406,6 +600,7 @@
       ${art(it, 'row-art', 'music_note', 20)}
       <span class="row-main"><span class="row-title">${esc(it.title)}${it.explicit ? '<span class="tag-ex">E</span>' : ''}</span><span class="row-sub">${esc(it.subtitle || it.artist || '')}</span></span>
       <span class="row-dur">${esc(it.duration || '')}</span>
+      ${dlButtonHTML(it.id)}
       <button class="icon-btn row-like${liked ? ' is-liked' : ''}" type="button" data-like="${esc(it.id)}" aria-label="${esc(t('player.like'))}" aria-pressed="${liked}">${icon(liked ? 'favorite_filled' : 'favorite', 20)}</button>
       ${action}
     </div>`;
@@ -920,7 +1115,7 @@
       sc.hidden = false; sh.hidden = false;
       requestAnimationFrame(() => { sc.classList.add('is-open'); sh.classList.add('is-open'); });
     }
-    if (mode === 'lyrics') { renderLyrics(); lyricsKick(); }
+    if (mode === 'lyrics') { renderLyrics(); lyricsKick(); refreshLyricsIfMissing(); }
     else if (mode === 'playlist') renderPlaylistPicker();
     else renderQueue();
   }
@@ -1003,8 +1198,25 @@
       return;
     }
     if (token !== lyricsToken || state.current !== item) return;
-    if (res && typeof res === 'object') lyricsCache.set(item.id, res);
+    /* Only cache real hits: a miss while offline must be retried once the
+       connection is back, even when the track itself is downloaded. */
+    if (res && typeof res === 'object' && res.found) lyricsCache.set(item.id, res);
     lyricsApply(res, item);
+  }
+
+  let lyricsRetryAt = 0;
+  function refreshLyricsIfMissing(force) {
+    const cur = state.current;
+    if (!cur) return;
+    if (navigator.onLine === false) return;
+    const st = state.lyrics.status;
+    if (st === 'loading' || st === 'synced' || st === 'plain' || st === 'instrumental') return;
+    if (!force && st !== 'none' && st !== 'error') return;
+    const now = Date.now();
+    if (!force && now - lyricsRetryAt < 4000) return;
+    lyricsRetryAt = now;
+    lyricsCache.delete(cur.id);
+    loadLyrics(cur);
   }
 
   function lyricsStateHTML(ic, title, text, btn) {
@@ -1308,12 +1520,13 @@
           <div class="detail-actions">
             <button class="btn-filled" type="button" data-act="play-ctx" data-ctx="${key}" ${tracks.length ? '' : 'disabled'}>${icon('play_arrow', 20)}<span>${esc(t('col.play'))}</span></button>
             <button class="btn-tonal" type="button" data-act="shuffle-ctx" data-ctx="${key}" ${tracks.length ? '' : 'disabled'}>${icon('shuffle', 20)}<span>${esc(t('col.shuffle'))}</span></button>
+            ${tracks.length ? dlAllHTML(key) : ''}
             ${kind === 'playlist' ? `<button class="icon-btn btn-toggle${saved ? ' is-saved' : ''}" type="button" data-save-pl="${esc(plItem.id)}" data-item-ctx="${reg([plItem])}" aria-pressed="${saved}" aria-label="${esc(saveLabel)}" title="${esc(saveLabel)}">${icon(saved ? 'bookmark' : 'bookmark_border', 22)}</button>` : ''}
           </div>
         </div>
       </section>
       ${tracks.length ? rowsHTML(tracks) : stateHTML('music_note', t('search.none'), '')}`;
-      syncRows(); syncLikes();
+      syncRows(); syncLikes(); syncDownloads();
     } catch (e) {
       if (seq !== navSeq) return;
       root.innerHTML = stateHTML('cloud_off', t('err.title'), t('err.network'), { act: 'reload', label: t('action.retry') });
@@ -1338,12 +1551,13 @@
         <div class="detail-actions">
           <button class="btn-filled" type="button" data-act="play-ctx" data-ctx="${key}" ${tracks.length ? '' : 'disabled'}>${icon('play_arrow', 20)}<span>${esc(t('col.play'))}</span></button>
           <button class="btn-tonal" type="button" data-act="shuffle-ctx" data-ctx="${key}" ${tracks.length ? '' : 'disabled'}>${icon('shuffle', 20)}<span>${esc(t('col.shuffle'))}</span></button>
+          ${tracks.length ? dlAllHTML(key) : ''}
           <button class="icon-btn btn-toggle" type="button" data-act="delete-custom-playlist" data-id="${esc(pl.id)}" aria-label="${esc(t('pl.delete'))}" title="${esc(t('pl.delete'))}">${icon('delete', 22)}</button>
         </div>
       </div>
     </section>
     ${tracks.length ? rowsHTML(tracks, { removePl: pl.id }) : stateHTML('playlist_add', t('pl.emptyTitle'), t('pl.emptyHint'))}`;
-    syncRows(); syncLikes();
+    syncRows(); syncLikes(); syncDownloads();
   }
 
   function renderLiked(root) {
@@ -1358,11 +1572,12 @@
         <div class="detail-actions">
           <button class="btn-filled" type="button" data-act="play-ctx" data-ctx="${key}" ${list.length ? '' : 'disabled'}>${icon('play_arrow', 20)}<span>${esc(t('col.play'))}</span></button>
           <button class="btn-tonal" type="button" data-act="shuffle-ctx" data-ctx="${key}" ${list.length ? '' : 'disabled'}>${icon('shuffle', 20)}<span>${esc(t('col.shuffle'))}</span></button>
+          ${list.length ? dlAllHTML(key) : ''}
         </div>
       </div>
     </section>
     ${list.length ? rowsHTML(list) : stateHTML('favorite', t('lib.liked'), t('lib.likedEmpty'))}`;
-    syncRows(); syncLikes();
+    syncRows(); syncLikes(); syncDownloads();
   }
 
   /* ---------- view: artist ---------- */
@@ -1382,7 +1597,7 @@
           <div class="detail-kind">${esc(t('kind.artist'))}</div>
           <h2 class="artist-name">${esc(a.name || params.name || '')}</h2>
           ${a.subtitle ? `<p class="detail-sub">${esc(a.subtitle)}</p>` : ''}
-          ${tracks.length ? `<div class="detail-actions"><button class="btn-filled" type="button" data-act="play-ctx" data-ctx="${tk}">${icon('play_arrow', 20)}<span>${esc(t('col.play'))}</span></button><button class="btn-tonal" type="button" data-act="shuffle-ctx" data-ctx="${tk}">${icon('shuffle', 20)}<span>${esc(t('col.shuffle'))}</span></button></div>` : ''}
+          ${tracks.length ? `<div class="detail-actions"><button class="btn-filled" type="button" data-act="play-ctx" data-ctx="${tk}">${icon('play_arrow', 20)}<span>${esc(t('col.play'))}</span></button><button class="btn-tonal" type="button" data-act="shuffle-ctx" data-ctx="${tk}">${icon('shuffle', 20)}<span>${esc(t('col.shuffle'))}</span></button>${dlAllHTML(tk)}</div>` : ''}
         </div>
       </section>`;
       if (tracks.length) html += shelfHTML(t('artist.popular'), rowsHTML(tracks));
@@ -1390,7 +1605,7 @@
       if (singles.length) html += shelfHTML(t('artist.singles'), gridHTML(singles));
       if (!tracks.length && !albums.length && !singles.length) html += stateHTML('search_off', t('search.none'), '');
       root.innerHTML = html;
-      syncRows(); syncLikes();
+      syncRows(); syncLikes(); syncDownloads();
     } catch (e) {
       if (seq !== navSeq) return;
       root.innerHTML = stateHTML('cloud_off', t('err.title'), t('err.network'), { act: 'reload', label: t('action.retry') });
@@ -1402,6 +1617,10 @@
     const liked = (state.settings.liked || []).filter(Boolean);
     const recent = (state.settings.recent || []).filter(Boolean);
     const pls = (state.settings.playlists || []).filter(Boolean);
+    const offline = offlineItems();
+    const active = activeDownloads();
+    const shelfItems = active.concat(offline.filter((it) => !active.some((a) => a.id === it.id)));
+    const shelfNote = active.length ? t('dl.shelfActive', { n: active.length }) : t('dl.shelfHint');
     const myPls = customPlaylists().map((p) => ({ kind: 'custom', id: p.id, title: p.title, subtitle: t('lib.likedSub', { n: (p.tracks || []).length }), thumb: '' }));
     root.innerHTML = `<div class="library">
       <button class="liked-card" type="button" data-act="open-liked">
@@ -1409,11 +1628,12 @@
         <span class="liked-text"><span class="liked-title">${esc(t('lib.liked'))}</span><span class="liked-sub">${esc(t('lib.likedSub', { n: liked.length }))}</span></span>
         ${icon('chevron_right', 24)}
       </button>
+      ${shelfHTML(t('lib.downloads'), shelfItems.length ? rowsHTML(shelfItems) : `<p class="empty-line">${esc(t('lib.downloadsEmpty'))}</p>`, shelfItems.length ? `<span class="shelf-note">${esc(shelfNote)}</span>` : '')}
       ${shelfHTML(t('lib.myPlaylists'), myPls.length ? gridHTML(myPls) : `<p class="empty-line">${esc(t('lib.myPlaylistsEmpty'))}</p>`, `<button class="btn-text" type="button" data-act="new-playlist">${icon('add', 18)}<span>${esc(t('lib.newPlaylist'))}</span></button>`)}
       ${shelfHTML(t('lib.recent'), recent.length ? rowsHTML(recent) : `<p class="empty-line">${esc(t('lib.recentEmpty'))}</p>`, recent.length ? `<button class="btn-text" type="button" data-act="clear-recent">${icon('delete', 18)}<span>${esc(t('lib.clearRecent'))}</span></button>` : '')}
       ${shelfHTML(t('lib.playlists'), pls.length ? gridHTML(pls) : `<p class="empty-line">${esc(t('lib.playlistsEmpty'))}</p>`)}
     </div>`;
-    syncRows(); syncLikes();
+    syncRows(); syncLikes(); syncDownloads();
   };
 
   /* ---------- view: settings ---------- */
@@ -1421,7 +1641,7 @@
 
   views.settings = async function (root, params, seq) {
     const s = state.settings;
-    const seg = (kind, val, opts, label) => `<div class="segmented${kind === 'quality' ? ' quality-seg' : ''}" role="radiogroup" aria-label="${esc(label)}" data-seg="${kind}">${opts.map(([v, text]) => `<button type="button" role="radio" data-${kind}="${v}" aria-checked="${val === v}"><span class="seg-check">${icon('check', 18)}</span>${esc(text)}</button>`).join('')}</div>`;
+    const seg = (kind, val, opts, label) => `<div class="segmented${kind === 'quality' || kind === 'dlquality' ? ' quality-seg' : ''}" role="radiogroup" aria-label="${esc(label)}" data-seg="${kind}">${opts.map(([v, text]) => `<button type="button" role="radio" data-${kind}="${v}" aria-checked="${val === v}"><span class="seg-check">${icon('check', 18)}</span>${esc(text)}</button>`).join('')}</div>`;
     root.innerHTML = `<div class="settings">
       <h3 class="set-group-title">${esc(t('set.appearance'))}</h3>
       <div class="set-card">
@@ -1455,6 +1675,11 @@
           <span class="set-row-icon">${icon('graphic_eq', 22)}</span>
           <div class="set-row-text"><div class="set-label">${esc(t('set.audioQuality'))}</div><div class="set-hint">${esc(t('set.audioQualityHint'))}</div></div>
           ${seg('quality', normalizeQuality(s.audioKbps), [[0, t('quality.auto')], [48, '48 kbps'], [64, '64 kbps'], [128, '128 kbps'], [160, '160 kbps']], t('set.audioQuality'))}
+        </div>
+        <div class="set-row">
+          <span class="set-row-icon">${icon('download', 22)}</span>
+          <div class="set-row-text"><div class="set-label">${esc(t('set.downloadQuality'))}</div><div class="set-hint">${esc(t('set.downloadQualityHint'))}</div></div>
+          ${seg('dlquality', normalizeQuality(s.downloadKbps), [[0, t('quality.auto')], [48, '48 kbps'], [64, '64 kbps'], [128, '128 kbps'], [160, '160 kbps']], t('set.downloadQuality'))}
         </div>
         <div class="set-row">
           <span class="set-row-icon">${icon('volume_up', 22)}</span>
@@ -1553,7 +1778,7 @@
     if (A) {
       try {
         const res = await A.SaveSettings(state.settings);
-        if (res) ['theme', 'accent', 'lang', 'snow', 'volume', 'audioKbps', 'onboarded', 'termsAccepted', 'termsVersion', 'termsAcceptedAt'].forEach((k) => { if (res[k] !== undefined) state.settings[k] = res[k]; });
+        if (res) ['theme', 'accent', 'lang', 'snow', 'volume', 'audioKbps', 'downloadKbps', 'onboarded', 'termsAccepted', 'termsVersion', 'termsAcceptedAt'].forEach((k) => { if (res[k] !== undefined) state.settings[k] = res[k]; });
       } catch (e) { /* the choice still lives in memory for this session */ }
     }
     root.classList.remove('is-open');
@@ -1602,6 +1827,12 @@
     const q = normalizeQuality(v);
     state.settings.audioKbps = q;
     $$('button[data-quality]').forEach((b) => b.setAttribute('aria-checked', String(normalizeQuality(b.dataset.quality) === q)));
+    saveSettings();
+  }
+  function setDownloadQuality(v) {
+    const q = normalizeQuality(v);
+    state.settings.downloadKbps = q;
+    $$('button[data-dlquality]').forEach((b) => b.setAttribute('aria-checked', String(normalizeQuality(b.dataset.dlquality) === q)));
     saveSettings();
   }
 
@@ -1698,7 +1929,8 @@
     'clear-cache': { title: 'dlg.clearTitle', text: 'dlg.clearText', confirm: 'dlg.clearConfirm', icon: 'delete_forever', danger: true },
     'import': { title: 'dlg.importTitle', text: 'dlg.importText', confirm: 'dlg.importConfirm', icon: 'upload', danger: false },
     'new-playlist': { title: 'pl.new', text: 'pl.newHint', confirm: 'pl.create', icon: 'playlist_add', danger: false, input: true, placeholder: 'pl.newPlaceholder' },
-    'delete-playlist': { title: 'pl.deleteTitle', text: 'pl.deleteText', confirm: 'pl.delete', icon: 'delete', danger: true }
+    'delete-playlist': { title: 'pl.deleteTitle', text: 'pl.deleteText', confirm: 'pl.delete', icon: 'delete', danger: true },
+    'remove-download': { title: 'dl.removeTitle', text: 'dl.removeText', confirm: 'dl.removeConfirm', icon: 'delete', danger: true }
   };
 
   function openDialog(kind, targetId) {
@@ -1867,6 +2099,7 @@
       case 'open-site': { const A = api(); if (A) { try { A.OpenSite(); } catch (e) {} } break; }
       case 'play-ctx': playList(ctxs.get(el.dataset.ctx) || []); break;
       case 'shuffle-ctx': shuffleList(ctxs.get(el.dataset.ctx) || []); break;
+      case 'download-all': downloadAll(el.dataset.ctx); break;
       case 'close-sheet': closeSheet(); break;
       case 'retry-lyrics': { const cur = state.current; if (cur) { lyricsCache.delete(cur.id); loadLyrics(cur); } break; }
       case 'welcome-continue': continueFromWelcome(); break;
@@ -1898,6 +2131,8 @@
         } else if (kind === 'delete-playlist') {
           deleteCustomPlaylist(target);
           toast(t('pl.deleted'));
+        } else if (kind === 'remove-download') {
+          removeDownload(target);
         }
         break;
       }
@@ -1950,6 +2185,17 @@
       return;
     }
 
+    /* offline download buttons (inside rows) */
+    const dlBtn = t.closest('[data-download]');
+    if (dlBtn) {
+      e.stopPropagation();
+      const id = dlBtn.dataset.download;
+      if (findOffline(id)) { openDialog('remove-download', id); return; }
+      if (downloadBusy(id)) { cancelDownload(id); return; }
+      startDownload(id);
+      return;
+    }
+
     /* like hearts (inside rows) */
     const like = t.closest('[data-like]');
     if (like) { e.stopPropagation(); const it = byId.get(like.dataset.like); if (it) toggleLike(it); return; }
@@ -1981,6 +2227,8 @@
     if (acc) { setAccent(acc.dataset.accent); return; }
     const qual = t.closest('button[data-quality]');
     if (qual) { setAudioQuality(qual.dataset.quality); return; }
+    const dlq = t.closest('button[data-dlquality]');
+    if (dlq) { setDownloadQuality(dlq.dataset.dlquality); return; }
 
     /* rail destinations */
     const rail = t.closest('.rail-dest');
@@ -2092,6 +2340,10 @@
       if (window.runtime && window.runtime.EventsOn) {
         try { window.runtime.EventsOn('update:status', applyUpdateStatus); } catch (e) {}
       }
+      try { if (A.GetDownloads) setOfflineList(await A.GetDownloads()); } catch (e) {}
+      if (window.runtime && window.runtime.EventsOn) {
+        try { window.runtime.EventsOn('download:status', onDownloadEvent); } catch (e) {}
+      }
     }
     lang = state.settings.lang;
     applyIcons();
@@ -2112,6 +2364,9 @@
       if (state.settings.onboarded) { if (hasAcceptedTerms()) enterApp(); else showTerms(); } else { showWelcome(); }
     }, 600);
   }
+
+  window.addEventListener('online', () => refreshLyricsIfMissing(true));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshLyricsIfMissing(); });
 
   window.addEventListener('error', (e) => {
     if (window.console && console.error) console.error('[looply]', e.message || e);
