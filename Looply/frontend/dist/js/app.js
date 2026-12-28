@@ -40,7 +40,10 @@
       'lib.downloads': 'İndirilenler', 'lib.downloadsEmpty': 'Çevrimdışı dinlemek için indirdiğin şarkılar burada görünür.',
       'lib.recent': 'Son çalınanlar', 'lib.recentEmpty': 'Henüz bir şey dinlemedin. Aramaya başlayarak müzik keşfedebilirsin.', 'lib.clearRecent': 'Geçmişi temizle',
       'lib.playlists': 'Kaydedilen çalma listeleri', 'lib.playlistsEmpty': 'Kaydettiğin çalma listeleri burada görünür.',
-      'lib.myPlaylists': 'Çalma listelerim', 'lib.myPlaylistsEmpty': 'Henüz kendi çalma listen yok. Yeni bir liste oluşturup şarkı ekleyebilirsin.', 'lib.newPlaylist': 'Yeni liste',
+      'lib.myPlaylists': 'Çalma listelerim', 'lib.myPlaylistsEmpty': 'Henüz kendi çalma listen yok. Yeni bir liste oluşturup şarkı ekleyebilirsin.', 'lib.newPlaylist': 'Yeni liste', 'lib.addFromSpotify': "Spotify'dan ekle",
+      'sp.title': 'Spotify listesini içe aktar', 'sp.hint': 'Bir Spotify çalma listesi bağlantısını yapıştır. Parçalar YouTube Music üzerinden aranıp yeni bir listeye eklenir.', 'sp.placeholder': 'https://open.spotify.com/playlist/...', 'sp.confirm': 'İçe aktar',
+      'sp.importing': 'Spotify listesi içe aktarılıyor…', 'sp.imported': '"{title}" eklendi · {n} parça', 'sp.importedPartial': '"{title}" eklendi · {n} parça ({skipped} atlandı)',
+      'sp.invalid': 'Geçerli bir Spotify çalma listesi bağlantısı yapıştır.', 'sp.error': 'Spotify listesi içe aktarılamadı',
       'pl.add': 'Çalma listesine ekle', 'pl.addTitle': 'Çalma listesine ekle', 'pl.remove': 'Listeden çıkar',
       'pl.new': 'Yeni çalma listesi', 'pl.newHint': 'Listen için bir ad yaz.', 'pl.newPlaceholder': 'Liste adı', 'pl.create': 'Oluştur', 'pl.untitled': 'Yeni liste',
       'pl.added': 'Çalma listesine eklendi', 'pl.exists': 'Bu şarkı listede zaten var', 'pl.removed': 'Listeden çıkarıldı', 'pl.created': 'Çalma listesi oluşturuldu', 'pl.deleted': 'Çalma listesi silindi',
@@ -129,7 +132,10 @@
       'lib.downloads': 'Downloads', 'lib.downloadsEmpty': 'Songs you download for offline listening show up here.',
       'lib.recent': 'Recently played', 'lib.recentEmpty': 'Nothing played yet. Start searching to discover music.', 'lib.clearRecent': 'Clear history',
       'lib.playlists': 'Saved playlists', 'lib.playlistsEmpty': 'Playlists you save will show up here.',
-      'lib.myPlaylists': 'My playlists', 'lib.myPlaylistsEmpty': 'You have no playlists yet. Create one and add songs.', 'lib.newPlaylist': 'New playlist',
+      'lib.myPlaylists': 'My playlists', 'lib.myPlaylistsEmpty': 'You have no playlists yet. Create one and add songs.', 'lib.newPlaylist': 'New playlist', 'lib.addFromSpotify': 'Add from Spotify',
+      'sp.title': 'Import Spotify playlist', 'sp.hint': 'Paste a public Spotify playlist link. Tracks are matched on YouTube Music and added to a new playlist.', 'sp.placeholder': 'https://open.spotify.com/playlist/...', 'sp.confirm': 'Import',
+      'sp.importing': 'Importing Spotify playlist…', 'sp.imported': '"{title}" added · {n} tracks', 'sp.importedPartial': '"{title}" added · {n} tracks ({skipped} skipped)',
+      'sp.invalid': 'Paste a valid Spotify playlist link.', 'sp.error': 'Could not import the Spotify playlist',
       'pl.add': 'Add to playlist', 'pl.addTitle': 'Add to playlist', 'pl.remove': 'Remove from playlist',
       'pl.new': 'New playlist', 'pl.newHint': 'Give your playlist a name.', 'pl.newPlaceholder': 'Playlist name', 'pl.create': 'Create', 'pl.untitled': 'New playlist',
       'pl.added': 'Added to playlist', 'pl.exists': 'This song is already in the playlist', 'pl.removed': 'Removed from playlist', 'pl.created': 'Playlist created', 'pl.deleted': 'Playlist deleted',
@@ -211,7 +217,7 @@
   const DEFAULTS = { onboarded: false, termsAccepted: false, termsVersion: '', termsAcceptedAt: '', theme: 'dark', accent: 'bordo', lang: 'tr', snow: true, volume: 0.8, audioKbps: 0, downloadKbps: 0, liked: [], recent: [], playlists: [], customPlaylists: [] };
   const state = {
     settings: Object.assign({}, DEFAULTS),
-    version: '0.2.9',
+    version: '0.3.0',
     updateStatus: null,
     downloads: {},
     dlItems: {},
@@ -546,10 +552,19 @@
   function customPlaylists() { return Array.isArray(state.settings.customPlaylists) ? state.settings.customPlaylists : []; }
   function findCustomPlaylist(id) { return customPlaylists().find((p) => p && p.id === id) || null; }
   function newPlaylistId() { return 'cp' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
-  function createCustomPlaylist(title, addItem) {
+  function createCustomPlaylist(title, addItem, tracks) {
     const name = String(title || '').trim().slice(0, 80) || t('pl.untitled');
     const pl = { id: newPlaylistId(), title: name, tracks: [] };
     if (addItem && addItem.kind === 'song' && addItem.id) pl.tracks.push(addItem);
+    if (Array.isArray(tracks)) {
+      const seen = new Set(pl.tracks.map((x) => x.id));
+      for (const it of tracks) {
+        if (!it || it.kind !== 'song' || !it.id || seen.has(it.id)) continue;
+        seen.add(it.id);
+        pl.tracks.push(it);
+        if (pl.tracks.length >= 500) break;
+      }
+    }
     state.settings.customPlaylists = [pl].concat(customPlaylists());
     saveSettings();
     return pl;
@@ -1628,8 +1643,8 @@
         <span class="liked-text"><span class="liked-title">${esc(t('lib.liked'))}</span><span class="liked-sub">${esc(t('lib.likedSub', { n: liked.length }))}</span></span>
         ${icon('chevron_right', 24)}
       </button>
+      ${shelfHTML(t('lib.myPlaylists'), myPls.length ? gridHTML(myPls) : `<p class="empty-line">${esc(t('lib.myPlaylistsEmpty'))}</p>`, `<div class="shelf-actions"><button class="btn-text" type="button" data-act="new-playlist">${icon('add', 18)}<span>${esc(t('lib.newPlaylist'))}</span></button><button class="btn-text" type="button" data-act="import-spotify">${icon('playlist_add', 18)}<span>${esc(t('lib.addFromSpotify'))}</span></button></div>`)}
       ${shelfHTML(t('lib.downloads'), shelfItems.length ? rowsHTML(shelfItems) : `<p class="empty-line">${esc(t('lib.downloadsEmpty'))}</p>`, shelfItems.length ? `<span class="shelf-note">${esc(shelfNote)}</span>` : '')}
-      ${shelfHTML(t('lib.myPlaylists'), myPls.length ? gridHTML(myPls) : `<p class="empty-line">${esc(t('lib.myPlaylistsEmpty'))}</p>`, `<button class="btn-text" type="button" data-act="new-playlist">${icon('add', 18)}<span>${esc(t('lib.newPlaylist'))}</span></button>`)}
       ${shelfHTML(t('lib.recent'), recent.length ? rowsHTML(recent) : `<p class="empty-line">${esc(t('lib.recentEmpty'))}</p>`, recent.length ? `<button class="btn-text" type="button" data-act="clear-recent">${icon('delete', 18)}<span>${esc(t('lib.clearRecent'))}</span></button>` : '')}
       ${shelfHTML(t('lib.playlists'), pls.length ? gridHTML(pls) : `<p class="empty-line">${esc(t('lib.playlistsEmpty'))}</p>`)}
     </div>`;
@@ -1929,6 +1944,7 @@
     'clear-cache': { title: 'dlg.clearTitle', text: 'dlg.clearText', confirm: 'dlg.clearConfirm', icon: 'delete_forever', danger: true },
     'import': { title: 'dlg.importTitle', text: 'dlg.importText', confirm: 'dlg.importConfirm', icon: 'upload', danger: false },
     'new-playlist': { title: 'pl.new', text: 'pl.newHint', confirm: 'pl.create', icon: 'playlist_add', danger: false, input: true, placeholder: 'pl.newPlaceholder' },
+    'spotify-import': { title: 'sp.title', text: 'sp.hint', confirm: 'sp.confirm', icon: 'playlist_add', danger: false, input: true, placeholder: 'sp.placeholder', maxlength: 500 },
     'delete-playlist': { title: 'pl.deleteTitle', text: 'pl.deleteText', confirm: 'pl.delete', icon: 'delete', danger: true },
     'remove-download': { title: 'dl.removeTitle', text: 'dl.removeText', confirm: 'dl.removeConfirm', icon: 'delete', danger: true }
   };
@@ -1948,6 +1964,7 @@
     if (field) field.hidden = !spec.input;
     if (input) {
       input.value = '';
+      input.maxLength = spec.maxlength || 80;
       if (spec.input) input.placeholder = t(spec.placeholder || '');
     }
     if (ok) {
@@ -2004,6 +2021,35 @@
       toast(t('toast.importError'));
     } finally {
       importing = false;
+    }
+  }
+
+  let spotifyImporting = false;
+  async function importSpotifyPlaylist(rawUrl) {
+    if (spotifyImporting) return;
+    const url = String(rawUrl || '').trim();
+    if (!url) { toast(t('sp.invalid')); return; }
+    const A = api();
+    if (!A || !A.ImportSpotifyPlaylist) { toast(t('sp.error')); return; }
+    spotifyImporting = true;
+    toast(t('sp.importing'));
+    try {
+      const res = await A.ImportSpotifyPlaylist(url);
+      const tracks = res && Array.isArray(res.tracks) ? res.tracks : [];
+      if (!tracks.length) { toast(t('sp.error')); return; }
+      const title = String((res && res.title) || '').trim() || t('pl.untitled');
+      const pl = createCustomPlaylist(title, null, tracks);
+      const n = pl.tracks.length;
+      const skipped = Math.max(0, Number(res && res.skipped) || 0);
+      toast(skipped > 0
+        ? t('sp.importedPartial', { title: pl.title, n, skipped })
+        : t('sp.imported', { title: pl.title, n }));
+      if (state.route.name === 'library') renderRoute(true);
+    } catch (e) {
+      const msg = e && e.message ? String(e.message) : '';
+      toast(msg && !/^(failed to fetch|networkerror)/i.test(msg) ? msg : t('sp.error'));
+    } finally {
+      spotifyImporting = false;
     }
   }
 
@@ -2094,6 +2140,7 @@
       case 'goto-library': goRoot('library'); break;
       case 'open-liked': go('collection', { kind: 'liked', title: t('lib.liked') }); break;
       case 'new-playlist': pendingAddSongId = (sheetOpen && sheetMode === 'playlist' && pickerSong) ? pickerSong.id : null; openDialog('new-playlist'); break;
+      case 'import-spotify': openDialog('spotify-import'); break;
       case 'delete-custom-playlist': openDialog('delete-playlist', el.dataset.id); break;
       case 'clear-recent': clearRecent(); break;
       case 'open-site': { const A = api(); if (A) { try { A.OpenSite(); } catch (e) {} } break; }
@@ -2114,7 +2161,7 @@
         const songId = pendingAddSongId;
         const input = $('#dlgInput');
         const titleValue = input ? input.value : '';
-        if (kind === 'new-playlist' && !String(titleValue || '').trim()) {
+        if ((kind === 'new-playlist' || kind === 'spotify-import') && !String(titleValue || '').trim()) {
           if (input) input.focus();
           break;
         }
@@ -2122,6 +2169,7 @@
         closeDialog();
         if (kind === 'import') confirmImportState();
         else if (kind === 'clear-cache') confirmClearCache();
+        else if (kind === 'spotify-import') importSpotifyPlaylist(titleValue);
         else if (kind === 'new-playlist') {
           const song = songId ? (byId.get(songId) || (pickerSong && pickerSong.id === songId ? pickerSong : null)) : null;
           createCustomPlaylist(titleValue, song);
@@ -2249,7 +2297,7 @@
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { if (dialogOpen) { e.preventDefault(); closeDialog(); return; } if (sheetOpen) { e.preventDefault(); closeSheet(); } return; }
-    if (e.key === 'Enter' && dialogOpen && dialogKind === 'new-playlist') {
+    if (e.key === 'Enter' && dialogOpen && (dialogKind === 'new-playlist' || dialogKind === 'spotify-import')) {
       const inp = e.target instanceof Element && e.target.id === 'dlgInput' ? e.target : null;
       if (inp) { e.preventDefault(); const ok = $('#dlgConfirm'); if (ok) ok.click(); return; }
     }

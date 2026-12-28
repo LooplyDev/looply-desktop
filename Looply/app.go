@@ -15,6 +15,7 @@ import (
 
 	"Looply/internal/lyrics"
 	"Looply/internal/offline"
+	"Looply/internal/spotify"
 	"Looply/internal/store"
 	"Looply/internal/stream"
 	"Looply/internal/updater"
@@ -22,7 +23,7 @@ import (
 )
 
 const (
-	AppVersion = "0.2.9"
+	AppVersion = "0.3.0"
 	SiteURL    = "https://looplybeta.gt.tc"
 )
 
@@ -34,6 +35,7 @@ type App struct {
 	ytm     *ytm.Client
 	lyrics  *lyrics.Client
 	offline *offline.Manager
+	spotify *spotify.Client
 
 	updater     *updater.Client
 	updateMu    sync.Mutex
@@ -58,6 +60,7 @@ func NewApp() *App {
 		stream:      stResolver,
 		ytm:         ytm.New(cfg.Lang),
 		lyrics:      lyrics.New(),
+		spotify:     spotify.New(),
 		updater:     updater.New(),
 		updateState: UpdateStatus{State: "idle", Current: AppVersion},
 	}

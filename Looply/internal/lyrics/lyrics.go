@@ -29,7 +29,7 @@ import (
 const (
 	apiBase    = "https://lrclib.net/api"
 	lrcRedBase = "https://lrc.red"
-	userAgent  = "Looply/0.2.9 (https://looplybeta.gt.tc)"
+	userAgent  = "Looply/0.3.0 (https://looplybeta.gt.tc)"
 )
 
 // Word is one timed word inside a lyric line. Text keeps its original

@@ -10,6 +10,10 @@ export function Artist(arg1) {
   return window['go']['main']['App']['Artist'](arg1);
 }
 
+export function CancelDownload(arg1) {
+  return window['go']['main']['App']['CancelDownload'](arg1);
+}
+
 export function CheckForUpdates() {
   return window['go']['main']['App']['CheckForUpdates']();
 }
@@ -26,8 +30,16 @@ export function Collection(arg1, arg2) {
   return window['go']['main']['App']['Collection'](arg1, arg2);
 }
 
+export function DownloadTrack(arg1) {
+  return window['go']['main']['App']['DownloadTrack'](arg1);
+}
+
 export function ExportState() {
   return window['go']['main']['App']['ExportState']();
+}
+
+export function GetDownloads() {
+  return window['go']['main']['App']['GetDownloads']();
 }
 
 export function GetSettings() {
@@ -42,6 +54,10 @@ export function Home() {
   return window['go']['main']['App']['Home']();
 }
 
+export function ImportSpotifyPlaylist(arg1) {
+  return window['go']['main']['App']['ImportSpotifyPlaylist'](arg1);
+}
+
 export function ImportState() {
   return window['go']['main']['App']['ImportState']();
 }
@@ -52,6 +68,10 @@ export function Lyrics(arg1, arg2, arg3) {
 
 export function Next(arg1) {
   return window['go']['main']['App']['Next'](arg1);
+}
+
+export function OfflineAssetHandler(arg1) {
+  return window['go']['main']['App']['OfflineAssetHandler'](arg1);
 }
 
 export function OpenReleases() {
@@ -68,6 +88,10 @@ export function OpenURL(arg1) {
 
 export function Quit() {
   return window['go']['main']['App']['Quit']();
+}
+
+export function RemoveDownload(arg1) {
+  return window['go']['main']['App']['RemoveDownload'](arg1);
 }
 
 export function Resolve(arg1) {
