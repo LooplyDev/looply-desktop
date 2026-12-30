@@ -217,7 +217,7 @@
   const DEFAULTS = { onboarded: false, termsAccepted: false, termsVersion: '', termsAcceptedAt: '', theme: 'dark', accent: 'bordo', lang: 'tr', snow: true, volume: 0.8, audioKbps: 0, downloadKbps: 0, liked: [], recent: [], playlists: [], customPlaylists: [] };
   const state = {
     settings: Object.assign({}, DEFAULTS),
-    version: '0.3.0',
+    version: '0.3.1',
     updateStatus: null,
     downloads: {},
     dlItems: {},
@@ -1248,9 +1248,18 @@
 
   function lyricsCreditHTML() {
     const L = state.lyrics;
-    if (L.source !== 'lrc.red') return '';
-    const href = /^https?:\/\/(www\.)?lrc\.red(\/|$)/i.test(L.sourceUrl || '') ? L.sourceUrl : 'https://lrc.red';
-    return `<div class="lyrics-credit"><span>${esc(t('lyrics.source'))}</span><button class="lyrics-credit-link" type="button" data-open-url="${esc(href)}">lrc.red</button></div>`;
+    let label = '', href = '';
+    if (L.source === 'lrc.red') {
+      label = 'lrc.red';
+      href = /^https?:\/\/(www\.)?lrc\.red(\/|$)/i.test(L.sourceUrl || '') ? L.sourceUrl : 'https://lrc.red';
+    } else if (L.source === 'bini') {
+      const url = L.sourceUrl || '';
+      if (/^https?:\/\/(www\.)?lrc\.red(\/|$)/i.test(url)) { label = 'lrc.red'; href = url; }
+      else { label = 'Bini'; href = /^https?:\/\//i.test(url) ? url : 'https://binimum.org'; }
+    } else {
+      return '';
+    }
+    return `<div class="lyrics-credit"><span>${esc(t('lyrics.source'))}</span><button class="lyrics-credit-link" type="button" data-open-url="${esc(href)}">${esc(label)}</button></div>`;
   }
 
   function renderLyrics() {

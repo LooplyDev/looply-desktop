@@ -12,6 +12,7 @@ package lyrics
 import (
 	"context"
 	"encoding/json"
+	"encoding/xml"
 	"io"
 	"math"
 	"net/http"
@@ -29,7 +30,8 @@ import (
 const (
 	apiBase    = "https://lrclib.net/api"
 	lrcRedBase = "https://lrc.red"
-	userAgent  = "Looply/0.3.0 (https://looplybeta.gt.tc)"
+	biniBase   = "https://lyrics-api.binimum.org"
+	userAgent  = "Looply/0.3.1 (https://looplybeta.gt.tc)"
 )
 
 // Word is one timed word inside a lyric line. Text keeps its original
@@ -72,6 +74,7 @@ type record struct {
 	SyncedLyrics string  `json:"syncedLyrics"`
 	HasWordSync  bool    `json:"hasWordSync"`
 	LyricsFile   string  `json:"lyricsfile"`
+	TTML         string  `json:"-"`
 
 	source    string
 	sourceURL string
@@ -109,8 +112,9 @@ func (c *Client) Clear() {
 }
 
 // Lookup finds lyrics for a track. A missing song is not an error: the
-// Result simply has Found == false. LRCLIB and lrc.red are queried in
-// parallel; lrc.red results win ties when they carry word-level timings.
+// Result simply has Found == false. Bini Lyrics, LRCLIB and lrc.red are
+// queried in parallel. A Bini result is used only when it carries
+// word-by-word timings; otherwise lrc.red and LRCLIB compete as before.
 func (c *Client) Lookup(ctx context.Context, title, artist string, duration float64) (*Result, error) {
 	title = strings.TrimSpace(title)
 	artist = strings.TrimSpace(artist)
@@ -127,14 +131,23 @@ func (c *Client) Lookup(ctx context.Context, title, artist string, duration floa
 	var reachable atomic.Bool
 	tctx := context.WithValue(ctx, reachKey{}, &reachable)
 
-	results := make(chan *record, 2)
+	type lookupResult struct {
+		rec  *record
+		bini bool
+	}
+	results := make(chan lookupResult, 3)
 	go func() {
-		results <- c.lookupLRCLIB(tctx, title, artist, cleanTitle, cleanArtist, duration)
+		results <- lookupResult{rec: c.lookupLRCLIB(tctx, title, artist, cleanTitle, cleanArtist, duration)}
 	}()
 	go func() {
 		lctx, cancel := context.WithTimeout(tctx, 5*time.Second)
 		defer cancel()
-		results <- c.lookupLrcRed(lctx, cleanTitle, cleanArtist, title, artist, duration)
+		results <- lookupResult{rec: c.lookupLrcRed(lctx, cleanTitle, cleanArtist, title, artist, duration)}
+	}()
+	go func() {
+		bctx, cancel := context.WithTimeout(tctx, 5*time.Second)
+		defer cancel()
+		results <- lookupResult{rec: c.lookupBini(bctx, cleanTitle, cleanArtist, duration), bini: true}
 	}()
 
 	var best *record
@@ -148,37 +161,77 @@ func (c *Client) Lookup(ctx context.Context, title, artist string, duration floa
 			best, bestScore = rec, sc
 		}
 	}
-	// Wait for the first source, then give the other a short grace period so
-	// both can compete. An lrc.red result with word timings cannot be
-	// meaningfully improved on, so return immediately when one arrives.
-	pending := 2
-	first := <-results
-	pending--
-	consider(first)
-	if first == nil || first.source != "lrc.red" || wordSyncBonus(first) == 0 {
+	useBini := func(rec *record) (*Result, bool) {
+		if rec == nil || rec.source != "bini" || wordSyncBonus(rec) == 0 {
+			return nil, false
+		}
+		res := build(rec)
+		c.store(key, res, 30*time.Minute)
+		return res, true
+	}
+
+	// Give Bini a priority window to return a word-timed track while the
+	// fallback sources run in parallel. A word-synced Bini result is used
+	// immediately; if Bini misses or only has line timing, LRCLIB and lrc.red
+	// get a short grace period and compete as before.
+	biniPending := true
+	pendingFallback := 2
+	answered := 0
+	biniTimer := time.NewTimer(2500 * time.Millisecond)
+	defer biniTimer.Stop()
+	for biniPending {
+		select {
+		case rr := <-results:
+			answered++
+			if rr.bini {
+				biniPending = false
+				if res, ok := useBini(rr.rec); ok {
+					return res, nil
+				}
+				consider(rr.rec)
+			} else {
+				pendingFallback--
+				consider(rr.rec)
+			}
+		case <-biniTimer.C:
+			biniPending = false
+		case <-ctx.Done():
+			biniPending = false
+			pendingFallback = 0
+		}
+	}
+	if pendingFallback > 0 {
 		grace := 900 * time.Millisecond
-		if wordSyncBonus(first) > 0 {
-			grace = 400 * time.Millisecond
+		if best != nil && wordSyncBonus(best) > 0 {
+			grace = 500 * time.Millisecond
 		}
 		timer := time.NewTimer(grace)
 		defer timer.Stop()
-		for pending > 0 {
+		for pendingFallback > 0 {
 			select {
-			case rec := <-results:
-				pending--
-				consider(rec)
+			case rr := <-results:
+				answered++
+				if rr.bini {
+					if res, ok := useBini(rr.rec); ok {
+						return res, nil
+					}
+					continue
+				}
+				pendingFallback--
+				consider(rr.rec)
 			case <-timer.C:
-				pending = 0
+				pendingFallback = 0
 			case <-ctx.Done():
-				pending = 0
+				pendingFallback = 0
 			}
 		}
 	}
 	if best == nil {
 		res := emptyResult()
-		// A network failure is not "no lyrics": only cache a miss when at
-		// least one source actually answered, so coming back online retries.
-		if reachable.Load() {
+		// A network failure or an unanswered source is not "no lyrics": only
+		// cache a miss when every source actually answered, so coming back
+		// online or a slow source finishing later retries.
+		if reachable.Load() && answered == 3 {
 			c.store(key, res, 10*time.Minute)
 		}
 		return res, nil
@@ -349,6 +402,121 @@ func (c *Client) lrcRedFetch(ctx context.Context, hit lrcHit) *record {
 		}
 	}
 	return nil
+}
+
+type biniHit struct {
+	TrackName  string  `json:"track_name"`
+	ArtistName string  `json:"artist_name"`
+	AlbumName  string  `json:"album_name"`
+	Duration   float64 `json:"duration"`
+	ISRC       string  `json:"isrc"`
+	LyricsURL  string  `json:"lyricsUrl"`
+	TimingType string  `json:"timing_type"`
+}
+
+type biniResponse struct {
+	Results []biniHit `json:"results"`
+}
+
+// lookupBini queries the Bini Lyrics API and downloads the TTML lyrics for
+// the best confident match. It returns nil unless the TTML contains real
+// word-by-word timings, so line-level or missing Bini data falls through to
+// LRCLIB and lrc.red.
+func (c *Client) lookupBini(ctx context.Context, cleanTitle, cleanArtist string, duration float64) *record {
+	if cleanTitle == "" {
+		return nil
+	}
+	q := url.Values{}
+	q.Set("track", cleanTitle)
+	if cleanArtist != "" {
+		q.Set("artist", cleanArtist)
+	}
+	if duration > 0 {
+		q.Set("duration", strconv.Itoa(int(math.Round(duration))))
+	}
+	var out biniResponse
+	code, err := c.fetch(ctx, biniBase+"/?"+q.Encode(), &out)
+	if err != nil || code != http.StatusOK || len(out.Results) == 0 {
+		return nil
+	}
+	hits := make([]biniHit, 0, len(out.Results))
+	for _, hit := range out.Results {
+		hit.LyricsURL = strings.TrimSpace(hit.LyricsURL)
+		if hit.LyricsURL == "" {
+			continue
+		}
+		tt := strings.ToLower(strings.TrimSpace(hit.TimingType))
+		if tt != "" && tt != "word" {
+			continue
+		}
+		hits = append(hits, hit)
+	}
+	sort.SliceStable(hits, func(i, j int) bool {
+		return biniHitScore(hits[i], cleanTitle, cleanArtist, duration) > biniHitScore(hits[j], cleanTitle, cleanArtist, duration)
+	})
+	tried := 0
+	for _, hit := range hits {
+		if !biniHitConfident(hit, cleanTitle, cleanArtist, duration) {
+			continue
+		}
+		if tried >= 3 {
+			break
+		}
+		tried++
+		code, text, err := c.fetchText(ctx, hit.LyricsURL)
+		if err != nil || code != http.StatusOK || strings.TrimSpace(text) == "" {
+			continue
+		}
+		lines := ParseTTML(text)
+		if !hasWordTiming(lines) {
+			continue
+		}
+		srcURL := hit.LyricsURL
+		if strings.HasSuffix(strings.ToLower(srcURL), ".ttml") {
+			srcURL = srcURL[:len(srcURL)-len(".ttml")]
+		}
+		return &record{
+			TrackName:   hit.TrackName,
+			ArtistName:  hit.ArtistName,
+			Duration:    hit.Duration,
+			HasWordSync: true,
+			TTML:        text,
+			source:      "bini",
+			sourceURL:   srcURL,
+		}
+	}
+	return nil
+}
+
+func biniHitScore(hit biniHit, cleanTitle, cleanArtist string, duration float64) float64 {
+	s := 0.0
+	if duration > 0 && hit.Duration > 0 {
+		if d := math.Abs(hit.Duration - duration); d < 30 {
+			s += 30 - d
+		}
+	}
+	s += 40 * textSim(cleanTitle, normalize(hit.TrackName))
+	s += 30 * textSim(cleanArtist, normalize(hit.ArtistName))
+	return s
+}
+
+func biniHitConfident(hit biniHit, cleanTitle, cleanArtist string, duration float64) bool {
+	if strings.TrimSpace(hit.LyricsURL) == "" {
+		return false
+	}
+	if textSim(cleanTitle, normalize(hit.TrackName)) < 0.6 {
+		return false
+	}
+	if cleanArtist != "" && textSim(cleanArtist, normalize(hit.ArtistName)) < 0.35 {
+		return false
+	}
+	// Sped-up/slowed or otherwise different versions often share the same
+	// normalized title. Refuse large duration mismatches so word timings do
+	// not drift against the track that is actually playing.
+	if duration > 0 && hit.Duration > 0 && math.Abs(hit.Duration-duration) > 12 {
+		return false
+	}
+	return true
 }
 
 // wordSyncBonus rewards candidates that provide per-word timings so the
@@ -529,6 +697,12 @@ func build(rec *record) *Result {
 		Lines:        []Line{},
 	}
 	if rec.Instrumental {
+		return res
+	}
+	// Bini Lyrics TTML is accepted only when it carries word-level timings.
+	if lines := ParseTTML(rec.TTML); hasWordTiming(lines) {
+		res.Synced = true
+		res.Lines = lines
 		return res
 	}
 	// LRCLIB's YAML "lyricsfile" carries word-level timings when available.
@@ -1037,5 +1211,252 @@ func applyWordField(w *yamlWord, text string) {
 			w.time = n / 1000
 			w.has = true
 		}
+	}
+}
+
+/* ---------- TTML (Bini Lyrics / lrc.red word timing) ---------- */
+
+type ttmlSpan struct {
+	skip     bool
+	word     bool
+	beginSet bool
+	begin    float64
+	text     strings.Builder
+}
+
+type ttmlLineState struct {
+	line         Line
+	words        []Word
+	plain        strings.Builder
+	spans        []ttmlSpan
+	pendingSpace bool
+}
+
+// ParseTTML extracts timed lines and word timings from a TTML document such
+// as the ones served by Bini Lyrics / lrc.red. Background-vocal spans
+// (ttm:role="x-bg") are skipped so their interleaved timings do not corrupt
+// the main lyric line. Lines without word spans are kept as line-synced only.
+func ParseTTML(src string) []Line {
+	if strings.TrimSpace(src) == "" {
+		return nil
+	}
+	dec := xml.NewDecoder(strings.NewReader(src))
+	out := make([]Line, 0, 64)
+	var st *ttmlLineState
+
+	for {
+		tok, err := dec.Token()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return nil
+		}
+		switch t := tok.(type) {
+		case xml.StartElement:
+			switch t.Name.Local {
+			case "p":
+				if st == nil {
+					st = &ttmlLineState{line: Line{
+						Time: ttmlAttrTime(t.Attr, "begin"),
+						End:  ttmlAttrTime(t.Attr, "end"),
+					}}
+				}
+			case "span":
+				if st == nil {
+					continue
+				}
+				skip := false
+				if len(st.spans) > 0 && st.spans[len(st.spans)-1].skip {
+					skip = true
+				}
+				if ttmlHasRole(t.Attr, "x-bg") {
+					skip = true
+				}
+				fr := ttmlSpan{skip: skip}
+				if !skip {
+					fr.word = true
+					if v, ok := ttmlAttrValue(t.Attr, "begin"); ok {
+						fr.begin = parseTTMLClock(v)
+						fr.beginSet = true
+					} else {
+						fr.begin = st.line.Time
+					}
+				}
+				st.spans = append(st.spans, fr)
+			case "br":
+				if st != nil {
+					if len(st.words) > 0 {
+						last := len(st.words) - 1
+						if !strings.HasSuffix(st.words[last].Text, " ") {
+							st.words[last].Text += " "
+						}
+					} else {
+						st.plain.WriteByte(' ')
+					}
+				}
+			}
+		case xml.CharData:
+			if st == nil {
+				continue
+			}
+			if len(st.spans) > 0 {
+				// Append to the innermost non-skipped word span.
+				for i := len(st.spans) - 1; i >= 0; i-- {
+					if st.spans[i].skip {
+						break
+					}
+					if st.spans[i].word {
+						st.spans[i].text.Write(t)
+						break
+					}
+				}
+				continue
+			}
+			s := string(t)
+			if s == "" {
+				continue
+			}
+			if len(st.words) > 0 {
+				last := len(st.words) - 1
+				if strings.TrimSpace(s) == "" {
+					if !strings.HasSuffix(st.words[last].Text, " ") {
+						st.words[last].Text += " "
+					}
+				} else {
+					st.words[last].Text += s
+				}
+			} else if strings.TrimSpace(s) != "" || st.plain.Len() > 0 {
+				st.plain.WriteString(s)
+			}
+		case xml.EndElement:
+			switch t.Name.Local {
+			case "span":
+				if st == nil || len(st.spans) == 0 {
+					continue
+				}
+				top := st.spans[len(st.spans)-1]
+				st.spans = st.spans[:len(st.spans)-1]
+				if top.skip || !top.word {
+					continue
+				}
+				raw := top.text.String()
+				trimmed := strings.TrimSpace(raw)
+				if trimmed == "" {
+					if raw != "" {
+						st.pendingSpace = true
+					}
+					continue
+				}
+				leading := strings.TrimLeftFunc(raw, unicode.IsSpace) != raw
+				trailing := strings.TrimRightFunc(raw, unicode.IsSpace) != raw
+				if len(st.words) > 0 && (st.pendingSpace || leading) {
+					last := len(st.words) - 1
+					if !strings.HasSuffix(st.words[last].Text, " ") {
+						st.words[last].Text += " "
+					}
+				}
+				st.pendingSpace = false
+				tm := top.begin
+				if !top.beginSet && tm == 0 {
+					tm = st.line.Time
+				}
+				st.words = append(st.words, Word{Time: tm, Text: trimmed})
+				if trailing {
+					st.pendingSpace = true
+				}
+			case "p":
+				if st == nil {
+					continue
+				}
+				if len(st.words) > 0 {
+					last := len(st.words) - 1
+					st.words[last].Text = strings.TrimRightFunc(st.words[last].Text, unicode.IsSpace)
+					var b strings.Builder
+					for _, w := range st.words {
+						b.WriteString(w.Text)
+					}
+					text := strings.TrimSpace(b.String())
+					if text != "" {
+						tm := st.line.Time
+						if tm == 0 && st.words[0].Time > 0 {
+							tm = st.words[0].Time
+						}
+						out = append(out, Line{Time: tm, Text: text, End: st.line.End, Words: st.words})
+					}
+				} else {
+					text := strings.TrimSpace(st.plain.String())
+					if text != "" {
+						out = append(out, Line{Time: st.line.Time, Text: text, End: st.line.End})
+					}
+				}
+				st = nil
+			}
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].Time < out[j].Time })
+	if len(out) == 0 {
+		return nil
+	}
+	return out
+}
+
+func ttmlAttrValue(attrs []xml.Attr, local string) (string, bool) {
+	for _, a := range attrs {
+		if a.Name.Local == local {
+			return a.Value, true
+		}
+	}
+	return "", false
+}
+
+func ttmlAttrTime(attrs []xml.Attr, local string) float64 {
+	v, ok := ttmlAttrValue(attrs, local)
+	if !ok {
+		return 0
+	}
+	return parseTTMLClock(v)
+}
+
+func ttmlHasRole(attrs []xml.Attr, role string) bool {
+	v, ok := ttmlAttrValue(attrs, "role")
+	if !ok {
+		return false
+	}
+	for _, part := range strings.FieldsFunc(v, func(r rune) bool {
+		return r == ' ' || r == ',' || r == '\t'
+	}) {
+		if strings.EqualFold(part, role) {
+			return true
+		}
+	}
+	return false
+}
+
+// parseTTMLClock understands TTML clock values in seconds ("12.345"),
+// minutes ("1:34.580") and hours ("00:01:34.580").
+func parseTTMLClock(s string) float64 {
+	s = strings.TrimSpace(strings.ReplaceAll(s, ",", "."))
+	if s == "" {
+		return 0
+	}
+	parts := strings.Split(s, ":")
+	vals := make([]float64, len(parts))
+	for i, p := range parts {
+		v, err := strconv.ParseFloat(strings.TrimSpace(p), 64)
+		if err != nil {
+			return 0
+		}
+		vals[i] = v
+	}
+	switch len(vals) {
+	case 1:
+		return vals[0]
+	case 2:
+		return vals[0]*60 + vals[1]
+	case 3:
+		return vals[0]*3600 + vals[1]*60 + vals[2]
+	default:
+		return 0
 	}
 }
