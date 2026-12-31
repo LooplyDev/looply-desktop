@@ -259,10 +259,10 @@ export namespace store {
 	    recent: ytm.Item[];
 	    playlists: ytm.Item[];
 	    customPlaylists: CustomPlaylist[];
-	    newYearEnabled: boolean;
+	    newYearEnabled?: boolean;
 	    newYearSong?: ytm.Item;
-	    newYearOffset: number;
-	    newYearNotice: string;
+	    newYearOffset?: number;
+	    newYearNotice?: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new Settings(source);

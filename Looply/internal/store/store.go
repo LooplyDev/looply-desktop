@@ -34,10 +34,10 @@ type Settings struct {
 	Recent          []ytm.Item       `json:"recent"`
 	Playlists       []ytm.Item       `json:"playlists"`
 	CustomPlaylists []CustomPlaylist `json:"customPlaylists"`
-	NewYearEnabled  bool             `json:"newYearEnabled"`
+	NewYearEnabled  bool             `json:"newYearEnabled,omitempty"`
 	NewYearSong     *ytm.Item        `json:"newYearSong,omitempty"`
-	NewYearOffset   int              `json:"newYearOffset"`
-	NewYearNotice   string           `json:"newYearNotice"`
+	NewYearOffset   int              `json:"newYearOffset,omitempty"`
+	NewYearNotice   string           `json:"newYearNotice,omitempty"`
 }
 
 func Default() Settings {

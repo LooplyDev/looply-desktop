@@ -846,10 +846,41 @@
       audio.addEventListener('canplay', finish);
     });
   }
-  /* Plays a single track so that its (startAtMs + offsetSec*1000) wall-clock
-     position lands on the song's offsetSec mark. Loaded slightly early so the
-     stream is ready; if loading ran late the start position is advanced to
-     keep the midnight sync exact. */
+  /* Races a promise against a timeout so a stalled network call can be retried
+     instead of leaving the New Year start hanging indefinitely. */
+  function specialTimeout(promise, ms, label) {
+    return new Promise((resolve, reject) => {
+      let done = false;
+      const timer = setTimeout(() => {
+        if (done) return;
+        done = true;
+        reject(new Error(label || 'timeout'));
+      }, ms);
+      Promise.resolve(promise).then((v) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        resolve(v);
+      }, (e) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        reject(e);
+      });
+    });
+  }
+  function specialSleep(ms) { return new Promise((r) => setTimeout(r, Math.max(0, ms))); }
+  function specialDuration(item) {
+    const a = Number(audio.duration);
+    if (isFinite(a) && a > 0) return a;
+    return parseDur(item && item.duration);
+  }
+  /* Plays a single track so its position tracks the New Year timeline: at
+     startAtMs the song is at 0s and at midnight it reaches offsetSec. Loading
+     starts early; if the stream starts late for any reason (slow internet,
+     buffering, failed attempt) the position is advanced by the exact lateness
+     so the chosen second still lands on midnight and playback never drifts
+     behind schedule. Failed/slow attempts are retried until 90s after midnight. */
   async function playSpecial(item, startAtMs, offsetSec) {
     if (!item || !item.id) return false;
     const A = api();
@@ -868,44 +899,80 @@
     state.playing = false;
     loadLyrics(item);
     syncPlayer(); syncRows(); renderQueue();
-    try {
+    const offset = Math.max(0, Number(offsetSec) || 0);
+    const midnight = startAtMs + offset * 1000;
+    const deadline = midnight + 90000;
+    const posAt = () => {
+      const p = (Date.now() - startAtMs) / 1000;
+      if (p <= 0) return 0;
+      const dur = specialDuration(item);
+      if (dur > 0.5) return Math.max(0, Math.min(p, dur - 0.5));
+      return p;
+    };
+    const resolveSpecial = async () => {
       let url = null;
-      try { url = await A.Resolve(item.id); } catch (e1) { /* try fallbacks below */ }
-      if (!url && A.ResolveFresh) { try { url = await A.ResolveFresh(item.id); } catch (e2) { /* ignore */ } }
-      if (!url && A.ResolveFallback) { try { url = await A.ResolveFallback(item.id); } catch (e3) { /* ignore */ } }
-      if (seq !== loadSeq) return false;
-      if (!url) throw new Error('no url');
-      try { audio.pause(); } catch (e) { /* ignore */ }
-      audio.src = url;
-      audio.volume = clamp01(state.settings.volume);
-      await waitAudioSeekable(4500);
-      if (seq !== loadSeq) return false;
-      const wait = startAtMs - Date.now();
-      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-      if (seq !== loadSeq) return false;
-      const offset = Math.max(0, Number(offsetSec) || 0);
-      const posAt = () => Math.max(0, Math.min(offset, (Date.now() - startAtMs) / 1000));
-      try { audio.currentTime = posAt(); } catch (e) { /* seek after play */ }
-      await audio.play();
-      if (seq !== loadSeq) return false;
-      const want = posAt();
-      const cur = Number(audio.currentTime) || 0;
-      if (Math.abs(cur - want) > 0.35) { try { audio.currentTime = want; } catch (e) { /* ignore */ } }
-      clearLoadTimers();
-      state.loading = false; state.playing = true;
-      state.time = want;
-      retryStep = 0;
-      syncPlayer(); syncRows();
-      markRecent(item);
-      ensureQueue();
-      return true;
-    } catch (e) {
-      if (seq === loadSeq) {
-        state.loading = false; state.playing = false;
+      try { url = await specialTimeout(A.Resolve(item.id), 6000, 'resolve timeout'); } catch (e1) { /* fallbacks below */ }
+      if (!url && A.ResolveFresh) { try { url = await specialTimeout(A.ResolveFresh(item.id), 6000, 'resolve fresh timeout'); } catch (e2) { /* ignore */ } }
+      if (!url && A.ResolveFallback) { try { url = await specialTimeout(A.ResolveFallback(item.id), 6000, 'resolve fallback timeout'); } catch (e3) { /* ignore */ } }
+      return url;
+    };
+    let attempt = 0;
+    while (seq === loadSeq && Date.now() <= deadline) {
+      attempt++;
+      try {
+        if (attempt > 1) {
+          state.loading = true; state.playing = false;
+          syncPlayer(); syncRows();
+        }
+        const url = await resolveSpecial();
+        if (seq !== loadSeq) return false;
+        if (!url) throw new Error('no url');
+        try { audio.pause(); } catch (e) { /* ignore */ }
+        audio.src = url;
+        audio.volume = clamp01(state.settings.volume);
+        await waitAudioSeekable(5000);
+        if (seq !== loadSeq) return false;
+        const wait = startAtMs - Date.now();
+        if (wait > 0) await specialSleep(wait);
+        if (seq !== loadSeq) return false;
+        /* Wall-clock position: before midnight this comes out of the leading
+           part of the song (reaching offsetSec at 00:00); after midnight it
+           adds the lateness so the song catches up to the timeline. */
+        try { audio.currentTime = posAt(); } catch (e) { /* seek after play */ }
+        await specialTimeout(audio.play(), 30000, 'play timeout');
+        if (seq !== loadSeq) return false;
+        const align = () => {
+          if (seq !== loadSeq) return;
+          const want = posAt();
+          const cur = Number(audio.currentTime) || 0;
+          if (Math.abs(cur - want) > 0.2) {
+            try { audio.currentTime = want; } catch (e) { /* ignore */ }
+          }
+        };
+        align();
+        setTimeout(align, 350);
+        setTimeout(align, 1200);
+        clearLoadTimers();
+        state.loading = false; state.playing = true;
+        state.time = posAt();
+        retryStep = 0;
         syncPlayer(); syncRows();
+        markRecent(item);
+        ensureQueue();
+        return true;
+      } catch (e) {
+        if (seq !== loadSeq) return false;
+        if (Date.now() > deadline) break;
+        try { audio.pause(); } catch (e2) { /* ignore */ }
+        await specialSleep(Math.min(2500, 600 * attempt));
       }
-      return false;
     }
+    if (seq === loadSeq) {
+      try { audio.pause(); } catch (e) { /* ignore */ }
+      state.loading = false; state.playing = false;
+      syncPlayer(); syncRows();
+    }
+    return false;
   }
   function handleLoadFailure(seq) {
     if (seq !== loadSeq || attemptDead) return;

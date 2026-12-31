@@ -5,7 +5,8 @@
   'use strict';
 
   const NOTICE_KEY = '0.3.1.1';
-  const PRELOAD_LEAD = 6000;       /* begin resolving the stream 6s before start */
+  const FEATURE_YEAR = 2026;       /* New Year 2027 edition; purged after Jan 1 */
+  const PRELOAD_LEAD = 8000;       /* begin resolving the stream 8s before start */
   const MAX_OFFSET = 3599;         /* 59:59 */
 
   let armedFor = 0;
@@ -15,6 +16,37 @@
   let started = false;
 
   function core() { return window.__looplyCore || null; }
+
+  /* The New Year feature belongs to the 2026 -> 2027 New Year only. Once local
+     midnight passes into Jan 1 it is treated as if it never existed: settings
+     are cleared and persisted without the new-year fields, and the UI is removed. */
+  function isNewYearSeason(ms) {
+    const t = ms == null ? Date.now() : ms;
+    return t >= new Date(FEATURE_YEAR, 11, 1, 0, 0, 0, 0).getTime() &&
+      t < new Date(FEATURE_YEAR + 1, 0, 1, 0, 0, 0, 0).getTime();
+  }
+  function hasNewYearData(s) {
+    return !!(s && (s.newYearEnabled || (s.newYearSong && s.newYearSong.id) ||
+      Number(s.newYearOffset) > 0 || s.newYearNotice));
+  }
+  function removeGroup() {
+    const el = document.getElementById('nyGroup');
+    if (el && el.parentNode) el.parentNode.removeChild(el);
+  }
+  function purgeExpired() {
+    removeGroup();
+    if (document.getElementById('nyPicker')) closePicker();
+    if (document.getElementById('nyNotice')) closeNotice(false);
+    const c = core();
+    if (!c) return;
+    const s = c.state.settings;
+    if (!hasNewYearData(s)) return;
+    s.newYearEnabled = false;
+    s.newYearSong = null;
+    s.newYearOffset = 0;
+    s.newYearNotice = '';
+    try { c.saveSettings(); } catch (e) { /* ignore */ }
+  }
 
   const STR = {
     tr: {
@@ -294,6 +326,7 @@
   }
 
   function mountSettingsGroup() {
+    if (!isNewYearSeason()) { removeGroup(); return; }
     const view = document.getElementById('view');
     if (!view) return;
     const settings = view.querySelector('.settings');
@@ -307,6 +340,7 @@
   }
 
   function refreshGroup() {
+    if (!isNewYearSeason()) { removeGroup(); return; }
     const group = document.getElementById('nyGroup');
     if (!group || !group.parentNode) return;
     const temp = document.createElement('div');
@@ -367,6 +401,7 @@
   function saveAndRefresh() {
     const c = core();
     if (!c) return;
+    if (!isNewYearSeason()) { purgeExpired(); return; }
     try { c.saveSettings(); } catch (e) { /* ignore */ }
     refreshGroup();
   }
@@ -506,7 +541,7 @@
     }
   }
   function openDrop(item) {
-    if (!item || !item.id) return;
+    if (!item || !item.id || !isNewYearSeason()) return;
     const el = document.getElementById('nyPicker');
     if (!el) return;
     stopPreview();
@@ -636,6 +671,7 @@
   }
   function openPicker() {
     if (pickerOpen) return;
+    if (!isNewYearSeason()) { purgeExpired(); return; }
     const c = core();
     if (!c || !c.api()) return;
     pickerOpen = true;
@@ -714,6 +750,7 @@
   function maybeShowNotice() {
     const c = core();
     if (!c) return;
+    if (!isNewYearSeason()) return;
     const s = c.state.settings;
     if (!s.onboarded || !s.termsAccepted) return;
     if (s.newYearNotice === NOTICE_KEY) return;
@@ -770,12 +807,13 @@
 
   /* ---------- scheduler ---------- */
   function tick() {
+    const now = Date.now();
+    if (!isNewYearSeason(now)) { purgeExpired(); return; }
     updateCountdown();
     const c = core();
     if (!c) return;
     const s = c.state.settings;
     if (!s.newYearEnabled || !s.newYearSong || !s.newYearSong.id) return;
-    const now = Date.now();
     const target = nextMidnight(now);
     if (armedFor === target) return;
     const offset = clampOffset(s.newYearOffset);
@@ -799,6 +837,7 @@
     const action = btn.dataset.ny;
     const c = core();
     if (!c) return;
+    if (!isNewYearSeason()) { purgeExpired(); return; }
     if (action === 'toggle') {
       e.preventDefault();
       c.state.settings.newYearEnabled = !c.state.settings.newYearEnabled;
@@ -907,7 +946,7 @@
         /* Only mount when missing; updateCountdown itself mutates text nodes,
            so calling mount unconditionally here would spin the observer. */
         const settings = document.querySelector('#view .settings');
-        if (settings && !settings.querySelector('#nyGroup')) mountSettingsGroup();
+        if (settings && isNewYearSeason() && !settings.querySelector('#nyGroup')) mountSettingsGroup();
         maybeShowNotice();
       });
       const view = document.getElementById('view');
@@ -920,8 +959,8 @@
       });
     } catch (e) { /* ignore */ }
 
-    mountSettingsGroup();
-    updateCountdown();
+    if (!isNewYearSeason()) purgeExpired();
+    else { mountSettingsGroup(); updateCountdown(); }
     setInterval(tick, 500);
     setInterval(maybeShowNotice, 700);
     maybeShowNotice();
