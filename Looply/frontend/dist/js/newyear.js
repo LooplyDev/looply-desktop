@@ -44,6 +44,14 @@
       searchHint: 'Başlamak için bir şarkı ara',
       noResults: 'Şarkı bulunamadı',
       searchError: 'Arama yapılamadı',
+      pickDropTitle: 'Anı seç',
+      dropHint: 'Sağa sola kaydır · durunca o kısmı dinle',
+      dropListening: 'Dinleniyor…',
+      dropSave: 'Bu anı seç',
+      dropBack: 'Şarkı listesine dön',
+      dropMeta: '00:00’da şarkının {pos} anı çalacak · Başlangıç: {clock}',
+      dropLoading: 'Şarkı hazırlanıyor…',
+      dropError: 'Şarkı önizlemesi açılamadı',
       close: 'Kapat',
       noticeTitle: 'Yılbaşı sürprizi 🎉',
       noticeText: 'Artık yılbaşı gecesi için özel şarkını seçebilirsin. Seçtiğin şarkının istediğin saniyesi tam 00:00’a denk gelir; Looply çalmaya otomatik başlar ve geri sayımı gösterir.',
@@ -78,6 +86,14 @@
       searchHint: 'Search for a song to get started',
       noResults: 'No songs found',
       searchError: 'Search failed',
+      pickDropTitle: 'Pick the moment',
+      dropHint: 'Slide left and right · stop to preview that part',
+      dropListening: 'Listening…',
+      dropSave: 'Choose this moment',
+      dropBack: 'Back to song list',
+      dropMeta: 'The song’s {pos} mark lands at 00:00 · Starts at: {clock}',
+      dropLoading: 'Preparing song…',
+      dropError: 'Could not preview the song',
       close: 'Close',
       noticeTitle: 'New Year surprise 🎉',
       noticeText: 'You can now pick a special song for New Year’s Eve. Your chosen second of the song lands exactly at 00:00; Looply starts playback automatically and shows a countdown.',
@@ -180,7 +196,9 @@
 .ny-picker-head h2 { margin: 0; font-size: 19px; font-weight: 700; }
 .ny-picker-search { display: flex; align-items: center; gap: 10px; margin: 4px 18px 10px; padding: 0 14px; height: 48px; border-radius: 24px; background: var(--md-surface-container-highest, rgba(128,128,128,.18)); }
 .ny-picker-search input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: inherit; font: inherit; font-size: 15px; }
-.ny-picker-list { overflow-y: auto; padding: 4px 10px 14px; min-height: 160px; display: flex; flex-direction: column; gap: 2px; }
+.ny-picker [hidden] { display: none !important; }
+.ny-picker-list { flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; padding: 4px 10px 14px; min-height: 0; display: flex; flex-direction: column; gap: 2px; }
+.ny-search-pane { display: flex; flex-direction: column; min-height: 0; flex: 1; }
 .ny-pick-row { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; background: transparent; color: inherit; text-align: left; padding: 9px 10px; border-radius: 16px; cursor: pointer; font: inherit; }
 .ny-pick-row:hover { background: color-mix(in srgb, var(--md-on-surface, #fff) 8%, transparent); }
 .ny-pick-row:focus-visible { outline: 2px solid var(--md-primary, #ffb4ab); outline-offset: -2px; }
@@ -191,6 +209,37 @@
 .ny-picker-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 36px 16px; font-size: 13.5px; opacity: .75; text-align: center; }
 .ny-picker-empty .ic { animation: nySpin 1s linear infinite; }
 @keyframes nySpin { to { transform: rotate(360deg); } }
+.ny-drop-pane { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.ny-drop-head { display: flex; align-items: center; gap: 8px; padding: 14px 14px 6px 12px; }
+.ny-drop-head h2 { margin: 0; font-size: 18px; font-weight: 700; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ny-drop-song { display: flex; align-items: center; gap: 12px; padding: 8px 22px 16px; min-width: 0; }
+.ny-drop-song .ny-art { width: 52px; height: 52px; flex-basis: 52px; border-radius: 14px; }
+.ny-drop-song-text { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.ny-drop-song-title { font-size: 15px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ny-drop-song-sub { font-size: 12.5px; opacity: .72; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ny-drop-stage { padding: 6px 20px 4px; touch-action: none; user-select: none; -webkit-user-select: none; cursor: ew-resize; outline: none; }
+.ny-drop-stage:focus-visible .ny-drop-wave { box-shadow: 0 0 0 2px var(--md-primary, #ffb4ab); }
+.ny-drop-big { display: flex; align-items: baseline; justify-content: center; gap: 8px; margin: 2px 0 14px; }
+.ny-drop-big-time { font-size: 44px; font-weight: 800; line-height: 1; letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: var(--md-primary, #ffb4ab); }
+.ny-drop-big-cap { font-size: 12px; opacity: .65; }
+.ny-drop-wave { position: relative; height: 112px; border-radius: 20px; background: var(--md-surface-container-highest, rgba(128,128,128,.16)); overflow: hidden; padding: 0 14px; display: flex; align-items: center; transition: box-shadow 150ms ease; }
+.ny-drop-bars { position: absolute; left: 14px; right: 14px; top: 14px; bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 3px; pointer-events: none; }
+.ny-drop-bars i { display: block; flex: 1 1 0; min-width: 2px; border-radius: 999px; background: color-mix(in srgb, var(--md-on-surface, #fff) 26%, transparent); }
+.ny-drop-bars.ny-drop-active i { background: var(--md-primary, #ffb4ab); }
+.ny-drop-bars.ny-drop-active { clip-path: inset(0 100% 0 0); }
+.ny-drop-thumb { position: absolute; top: 0; bottom: 0; left: 0; width: 3px; margin-left: -1px; background: var(--md-primary, #ffb4ab); border-radius: 999px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--md-primary, #ffb4ab) 45%, transparent); pointer-events: none; }
+.ny-drop-thumb::after { content: ''; position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; border-radius: 50%; transform: translate(-50%, -50%); background: var(--md-primary, #ffb4ab); border: 4px solid var(--md-surface-container-high, #2c2020); box-shadow: 0 2px 8px rgba(0,0,0,.35); }
+.ny-drop-times { display: flex; justify-content: space-between; padding: 10px 2px 0; font-size: 12px; opacity: .66; font-variant-numeric: tabular-nums; }
+.ny-drop-hint { text-align: center; font-size: 13px; line-height: 1.45; padding: 14px 22px 0; opacity: .85; }
+.ny-drop-hint b { color: var(--md-primary, #ffb4ab); font-weight: 700; }
+.ny-drop-status { text-align: center; font-size: 12px; min-height: 18px; padding-top: 4px; opacity: .72; }
+.ny-drop-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 12px 18px 18px; flex-wrap: wrap; }
+.ny-drop-actions .ny-drop-preview-note { flex: 1; min-width: 140px; font-size: 12px; opacity: .65; }
+@media (max-width: 520px) {
+  .ny-drop-big-time { font-size: 38px; }
+  .ny-drop-wave { height: 96px; }
+  .ny-drop-stage { padding-left: 14px; padding-right: 14px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .ny-overlay, .ny-card-modal, .ny-picker { transition: none; }
   .ny-picker-empty .ic { animation: none; }
@@ -322,7 +371,269 @@
     refreshGroup();
   }
 
-  /* ---------- song picker ---------- */
+  /* ---------- song picker + drop moment scrubber ---------- */
+  let previewAudio = null;
+  let previewItemId = '';
+  let previewLoaded = false;
+  let previewReadySeq = 0;
+  let drop = null;
+
+  function parseTrackDuration(v) {
+    const parts = String(v || '').split(':').map(Number);
+    if (!parts.length || parts.some((n) => isNaN(n))) return 0;
+    return parts.reduce((a, n) => a * 60 + n, 0);
+  }
+  function getPreviewAudio() {
+    if (!previewAudio) {
+      try {
+        /* A real HTMLAudioElement (not window.Audio) so the preview never
+           reuses the app's main player: on mobile window.Audio is the singleton
+           ExoPlayer bridge, while the WebView's own element is independent. */
+        previewAudio = document.createElement('audio');
+        previewAudio.preload = 'auto';
+        previewAudio.volume = 0.85;
+      } catch (e) { previewAudio = null; }
+    }
+    return previewAudio;
+  }
+  function waitPreviewReady(a) {
+    return new Promise((resolve) => {
+      if (typeof a.readyState !== 'number' || a.readyState >= 1) { resolve(); return; }
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        try { a.removeEventListener('loadedmetadata', finish); a.removeEventListener('canplay', finish); } catch (e) { /* ignore */ }
+        resolve();
+      };
+      const timer = setTimeout(finish, 4500);
+      a.addEventListener('loadedmetadata', finish);
+      a.addEventListener('canplay', finish);
+    });
+  }
+  async function preparePreview(item) {
+    const c = core();
+    const a = getPreviewAudio();
+    if (!c || !a || !item || !item.id) return null;
+    if (previewLoaded && previewItemId === item.id) return a;
+    previewItemId = item.id;
+    previewLoaded = false;
+    const my = ++previewReadySeq;
+    try {
+      const url = await c.api().Resolve(item.id);
+      if (my !== previewReadySeq) return null;
+      if (!url) throw new Error('no url');
+      try { a.pause(); } catch (e) { /* ignore */ }
+      a.src = url;
+      await waitPreviewReady(a);
+      if (my !== previewReadySeq) return null;
+      previewLoaded = true;
+      return a;
+    } catch (e) {
+      if (my === previewReadySeq) { previewLoaded = false; previewItemId = ''; }
+      return null;
+    }
+  }
+  function stopPreview() {
+    if (drop) {
+      if (drop.timer) { clearTimeout(drop.timer); drop.timer = 0; }
+      drop.seq++;
+    }
+    if (previewAudio) { try { previewAudio.pause(); } catch (e) { /* ignore */ } }
+    const status = document.getElementById('nyDropStatus');
+    if (status) status.textContent = '';
+  }
+  function previewAt(sec) {
+    const d = drop;
+    if (!d || !d.item) return;
+    const c = core();
+    const a = getPreviewAudio();
+    if (!c || !a) return;
+    stopPreview();
+    const my = ++d.seq;
+    const status = document.getElementById('nyDropStatus');
+    try { c.audio.pause(); } catch (e) { /* pause main track so preview is clear */ }
+    if (status) status.textContent = tr('dropLoading');
+    const ready = (previewLoaded && previewItemId === d.item.id) ? Promise.resolve(a) : preparePreview(d.item);
+    Promise.resolve(ready).then((audio) => {
+      if (!audio || !drop || drop !== d || my !== d.seq) return;
+      const start = Math.max(0, Math.min(Math.max(0, d.duration - 0.1), Number(sec) || 0));
+      try { audio.currentTime = start; } catch (e) { /* ignore */ }
+      let played;
+      try { played = audio.play(); } catch (e) { played = null; }
+      const doneOk = () => {
+        if (my !== d.seq || !drop || drop !== d) return;
+        if (status) status.textContent = tr('dropListening');
+        d.timer = setTimeout(() => { if (drop === d && my === d.seq) stopPreview(); }, 5200);
+      };
+      if (played && typeof played.then === 'function') {
+        played.then(doneOk).catch(() => {
+          if (my === d.seq && status) status.textContent = tr('dropError');
+        });
+      } else doneOk();
+    });
+  }
+  function barsHTML() {
+    let html = '';
+    for (let i = 0; i < 56; i++) {
+      const v = 30 + Math.abs(Math.sin(i * 0.9) * 40) + Math.abs(Math.cos(i * 0.31) * 24);
+      const h = Math.max(14, Math.min(94, Math.round(v)));
+      html += '<i style="height:' + h + '%"></i>';
+    }
+    return html;
+  }
+  function updateDropUI() {
+    const d = drop;
+    if (!d) return;
+    const dur = Math.max(1, d.duration || 1);
+    const pct = Math.max(0, Math.min(1, d.sec / dur));
+    const active = document.getElementById('nyDropBarsActive');
+    if (active) active.style.clipPath = 'inset(0 ' + ((100 - pct * 100).toFixed(2)) + '% 0 0)';
+    const thumb = document.getElementById('nyDropThumb');
+    if (thumb) thumb.style.left = 'calc(14px + (100% - 28px) * ' + pct.toFixed(5) + ')';
+    const cur = document.getElementById('nyDropCur');
+    if (cur) cur.textContent = formatOffset(d.sec);
+    const big = document.getElementById('nyDropBig');
+    if (big) big.textContent = formatOffset(d.sec);
+    const stage = document.getElementById('nyDropStage');
+    if (stage) stage.setAttribute('aria-valuenow', String(Math.round(d.sec)));
+    const hint = document.getElementById('nyDropHint');
+    if (hint) {
+      const target = nextMidnight(Date.now());
+      const start = target - Math.round(d.sec) * 1000;
+      hint.innerHTML = esc(tr('dropMeta', { pos: formatOffset(Math.round(d.sec)), clock: formatClock(start) }));
+    }
+  }
+  function openDrop(item) {
+    if (!item || !item.id) return;
+    const el = document.getElementById('nyPicker');
+    if (!el) return;
+    stopPreview();
+    const c = core();
+    const parsed = parseTrackDuration(item.duration);
+    const duration = parsed > 0 ? parsed : 180;
+    const saved = c && c.state.settings.newYearSong && c.state.settings.newYearSong.id === item.id
+      ? clampOffset(c.state.settings.newYearOffset) : 0;
+    drop = {
+      item, duration,
+      sec: Math.max(0, Math.min(duration - 0.1, saved)),
+      dragging: false, seq: 0, timer: 0
+    };
+    const searchPane = el.querySelector('#nySearchPane');
+    const dropPane = el.querySelector('#nyDropPane');
+    if (!dropPane || !searchPane) return;
+    const art = item.thumb
+      ? '<span class="ny-art"><img src="' + esc(item.thumb) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()"></span>'
+      : '<span class="ny-art ny-art-empty">' + icon('music_note', 22) + '</span>';
+    dropPane.innerHTML =
+      '<header class="ny-drop-head">' +
+        '<button class="icon-btn" type="button" data-ny="drop-back" aria-label="' + esc(tr('dropBack')) + '" title="' + esc(tr('dropBack')) + '">' + icon('arrow_back', 22) + '</button>' +
+        '<h2>' + esc(tr('pickDropTitle')) + '</h2>' +
+        '<button class="icon-btn" type="button" data-ny="picker-close" aria-label="' + esc(tr('close')) + '">' + icon('close', 22) + '</button>' +
+      '</header>' +
+      '<div class="ny-drop-song">' + art +
+        '<div class="ny-drop-song-text"><span class="ny-drop-song-title">' + esc(item.title || '') + '</span>' +
+        '<span class="ny-drop-song-sub">' + esc(item.artist || item.subtitle || '') + '</span></div>' +
+      '</div>' +
+      '<div class="ny-drop-big"><span class="ny-drop-big-time" id="nyDropBig">' + esc(formatOffset(drop.sec)) + '</span>' +
+        '<span class="ny-drop-big-cap">/ ' + esc(formatOffset(duration)) + '</span></div>' +
+      '<div class="ny-drop-stage" id="nyDropStage" role="slider" tabindex="0" aria-label="' + esc(tr('pickDropTitle')) + '" aria-valuemin="0" aria-valuemax="' + Math.round(duration) + '" aria-valuenow="' + Math.round(drop.sec) + '">' +
+        '<div class="ny-drop-wave" id="nyDropWave">' +
+          '<div class="ny-drop-bars" id="nyDropBarsBase">' + barsHTML() + '</div>' +
+          '<div class="ny-drop-bars ny-drop-active" id="nyDropBarsActive">' + barsHTML() + '</div>' +
+          '<div class="ny-drop-thumb" id="nyDropThumb"></div>' +
+        '</div>' +
+        '<div class="ny-drop-times"><span id="nyDropCur">' + esc(formatOffset(drop.sec)) + '</span><span>' + esc(formatOffset(duration)) + '</span></div>' +
+      '</div>' +
+      '<div class="ny-drop-hint" id="nyDropHint"></div>' +
+      '<div class="ny-drop-status" id="nyDropStatus"></div>' +
+      '<div class="ny-drop-actions">' +
+        '<span class="ny-drop-preview-note">' + esc(tr('dropHint')) + '</span>' +
+        '<button class="btn-text" type="button" data-ny="drop-back">' + esc(tr('dropBack')) + '</button>' +
+        '<button class="btn-filled" type="button" data-ny="drop-save">' + esc(tr('dropSave')) + '</button>' +
+      '</div>';
+    searchPane.hidden = true;
+    dropPane.hidden = false;
+    updateDropUI();
+    const stage = dropPane.querySelector('#nyDropStage');
+    const wave = dropPane.querySelector('#nyDropWave');
+    const d = drop;
+    const xToSec = (clientX) => {
+      const r = wave.getBoundingClientRect();
+      const inner = Math.max(1, r.width - 28);
+      const ratio = Math.max(0, Math.min(1, (clientX - r.left - 14) / inner));
+      return Math.round(ratio * d.duration * 10) / 10;
+    };
+    const schedulePreview = (delay) => {
+      if (d.timer) { clearTimeout(d.timer); d.timer = 0; }
+      d.timer = setTimeout(() => { if (drop === d) previewAt(d.sec); }, delay);
+    };
+    stage.addEventListener('pointerdown', (e) => {
+      if (e.button !== undefined && e.button !== 0) return;
+      e.preventDefault();
+      d.dragging = true;
+      try { stage.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      d.sec = xToSec(e.clientX);
+      updateDropUI();
+      stopPreview();
+      schedulePreview(550);
+      try { stage.focus({ preventScroll: true }); } catch (err) { /* ignore */ }
+    });
+    stage.addEventListener('pointermove', (e) => {
+      if (!d.dragging) return;
+      e.preventDefault();
+      const next = xToSec(e.clientX);
+      if (Math.abs(next - d.sec) < 0.05) return;
+      d.sec = next;
+      updateDropUI();
+      stopPreview();
+      schedulePreview(550);
+    });
+    const endDrag = (e) => {
+      if (!d.dragging) return;
+      d.dragging = false;
+      if (e && e.type !== 'pointercancel' && e.clientX !== undefined) {
+        d.sec = xToSec(e.clientX);
+        updateDropUI();
+      }
+      stopPreview();
+      schedulePreview(120);
+    };
+    stage.addEventListener('pointerup', endDrag);
+    stage.addEventListener('pointercancel', endDrag);
+    stage.addEventListener('keydown', (e) => {
+      if (drop !== d) return;
+      let next = null;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') next = Math.min(d.duration - 0.1, d.sec + 1);
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') next = Math.max(0, d.sec - 1);
+      else if (e.key === 'Home') next = 0;
+      else if (e.key === 'End') next = Math.max(0, d.duration - 0.1);
+      else if (e.key === 'PageUp') next = Math.min(d.duration - 0.1, d.sec + 10);
+      else if (e.key === 'PageDown') next = Math.max(0, d.sec - 10);
+      if (next === null) return;
+      e.preventDefault();
+      e.stopPropagation();
+      d.sec = Math.round(next * 10) / 10;
+      updateDropUI();
+      stopPreview();
+      schedulePreview(280);
+    });
+    preparePreview(item);
+    setTimeout(() => { try { stage.focus({ preventScroll: true }); } catch (err) { /* ignore */ } }, 80);
+  }
+  function backToSearch() {
+    stopPreview();
+    drop = null;
+    const el = document.getElementById('nyPicker');
+    if (!el) return;
+    const searchPane = el.querySelector('#nySearchPane');
+    const dropPane = el.querySelector('#nyDropPane');
+    if (searchPane) searchPane.hidden = false;
+    if (dropPane) { dropPane.hidden = true; dropPane.innerHTML = ''; }
+    const input = el.querySelector('#nyPickerInput');
+    if (input) setTimeout(() => { try { input.focus(); } catch (e) { /* ignore */ } }, 40);
+  }
   function openPicker() {
     if (pickerOpen) return;
     const c = core();
@@ -335,11 +646,14 @@
     el.innerHTML =
       '<div class="ny-picker-scrim" data-ny="picker-close" style="position:absolute;inset:0"></div>' +
       '<section class="ny-picker" role="dialog" aria-modal="true" aria-label="' + esc(tr('pickerTitle')) + '">' +
-        '<header class="ny-picker-head"><h2>' + esc(tr('pickerTitle')) + '</h2>' +
-          '<button class="icon-btn" type="button" data-ny="picker-close" aria-label="' + esc(tr('close')) + '">' + icon('close', 22) + '</button></header>' +
-        '<div class="ny-picker-search">' + icon('search', 20) +
-          '<input id="nyPickerInput" type="text" autocomplete="off" spellcheck="false" placeholder="' + esc(tr('searchPlaceholder')) + '" aria-label="' + esc(tr('searchPlaceholder')) + '"></div>' +
-        '<div class="ny-picker-list" id="nyPickerList"><div class="ny-picker-empty">' + esc(tr('searchHint')) + '</div></div>' +
+        '<div class="ny-search-pane" id="nySearchPane" style="display:flex;flex-direction:column;min-height:0;flex:1">' +
+          '<header class="ny-picker-head"><h2>' + esc(tr('pickerTitle')) + '</h2>' +
+            '<button class="icon-btn" type="button" data-ny="picker-close" aria-label="' + esc(tr('close')) + '">' + icon('close', 22) + '</button></header>' +
+          '<div class="ny-picker-search">' + icon('search', 20) +
+            '<input id="nyPickerInput" type="text" autocomplete="off" spellcheck="false" placeholder="' + esc(tr('searchPlaceholder')) + '" aria-label="' + esc(tr('searchPlaceholder')) + '"></div>' +
+          '<div class="ny-picker-list" id="nyPickerList"><div class="ny-picker-empty">' + esc(tr('searchHint')) + '</div></div>' +
+        '</div>' +
+        '<div class="ny-drop-pane" id="nyDropPane" hidden></div>' +
       '</section>';
     document.body.appendChild(el);
     requestAnimationFrame(() => el.classList.add('is-open'));
@@ -387,6 +701,8 @@
   }
 
   function closePicker() {
+    stopPreview();
+    drop = null;
     const el = document.getElementById('nyPicker');
     if (!el) { pickerOpen = false; return; }
     pickerOpen = false;
@@ -513,6 +829,18 @@
       const idx = Number(btn.dataset.nyIdx);
       const it = pickerItems[idx];
       if (!it) return;
+      openDrop(it);
+      return;
+    }
+    if (action === 'drop-back') {
+      e.preventDefault();
+      backToSearch();
+      return;
+    }
+    if (action === 'drop-save') {
+      e.preventDefault();
+      if (!drop || !drop.item) return;
+      const it = drop.item;
       c.state.settings.newYearSong = {
         kind: 'song',
         id: it.id,
@@ -523,7 +851,7 @@
         thumb: it.thumb || ''
       };
       c.state.settings.newYearEnabled = true;
-      c.state.settings.newYearOffset = clampOffset(c.state.settings.newYearOffset);
+      c.state.settings.newYearOffset = clampOffset(Math.round(drop.sec));
       closePicker();
       saveAndRefresh();
       try { c.toast(tr('saved')); } catch (err) { /* ignore */ }
