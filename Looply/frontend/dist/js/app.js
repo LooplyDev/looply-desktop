@@ -214,10 +214,10 @@
 
   /* ---------- state ---------- */
   const TERMS_VERSION = '1.0';
-  const DEFAULTS = { onboarded: false, termsAccepted: false, termsVersion: '', termsAcceptedAt: '', theme: 'dark', accent: 'bordo', lang: 'tr', snow: true, volume: 0.8, audioKbps: 0, downloadKbps: 0, liked: [], recent: [], playlists: [], customPlaylists: [] };
+  const DEFAULTS = { onboarded: false, termsAccepted: false, termsVersion: '', termsAcceptedAt: '', theme: 'dark', accent: 'bordo', lang: 'tr', snow: true, volume: 0.8, audioKbps: 0, downloadKbps: 0, liked: [], recent: [], playlists: [], customPlaylists: [], newYearEnabled: false, newYearSong: null, newYearOffset: 0, newYearNotice: '' };
   const state = {
     settings: Object.assign({}, DEFAULTS),
-    version: '0.3.1',
+    version: '0.3.1.1',
     updateStatus: null,
     downloads: {},
     dlItems: {},
@@ -259,6 +259,14 @@
         title: String((p && p.title) || '').trim().slice(0, 80),
         tracks: Array.isArray(p && p.tracks) ? p.tracks.filter((x) => x && x.kind === 'song' && x.id).slice(0, 500) : []
       })).filter((p) => p.id) : [];
+      d.newYearEnabled = !!s.newYearEnabled;
+      d.newYearSong = s.newYearSong && typeof s.newYearSong === 'object' && s.newYearSong.id ? {
+        kind: 'song', id: String(s.newYearSong.id), title: String(s.newYearSong.title || ''),
+        artist: String(s.newYearSong.artist || ''), subtitle: String(s.newYearSong.subtitle || ''),
+        duration: String(s.newYearSong.duration || ''), thumb: String(s.newYearSong.thumb || '')
+      } : null;
+      d.newYearOffset = Math.max(0, Math.min(3599, Math.floor(Number(s.newYearOffset) || 0)));
+      d.newYearNotice = typeof s.newYearNotice === 'string' ? s.newYearNotice.slice(0, 32) : '';
     }
     return d;
   }
@@ -356,7 +364,7 @@
       const A = api(); if (!A) return;
       try {
         const res = await A.SaveSettings(state.settings);
-        if (res) ['theme', 'accent', 'lang', 'snow', 'volume', 'audioKbps', 'downloadKbps', 'onboarded', 'termsAccepted', 'termsVersion', 'termsAcceptedAt'].forEach((k) => { if (res[k] !== undefined) state.settings[k] = res[k]; });
+        if (res) ['theme', 'accent', 'lang', 'snow', 'volume', 'audioKbps', 'downloadKbps', 'onboarded', 'termsAccepted', 'termsVersion', 'termsAcceptedAt', 'newYearEnabled', 'newYearSong', 'newYearOffset', 'newYearNotice'].forEach((k) => { if (res[k] !== undefined) state.settings[k] = res[k]; });
       } catch (e) { toast(t('toast.saveError')); }
     }, 140);
   }
@@ -816,6 +824,87 @@
     } catch (e) {
       if (seq !== loadSeq) return;
       handleLoadFailure(seq);
+    }
+  }
+  /* Wait until the current audio source exposes metadata so a seek sticks.
+     Mobile's bridged audio element has no numeric readyState, so it resolves
+     immediately there and the post-play alignment handles the position. */
+  function waitAudioSeekable(ms) {
+    return new Promise((resolve) => {
+      if (typeof audio.readyState !== 'number' || audio.readyState >= 1) { resolve(); return; }
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        audio.removeEventListener('loadedmetadata', finish);
+        audio.removeEventListener('canplay', finish);
+        resolve();
+      };
+      const timer = setTimeout(finish, ms);
+      audio.addEventListener('loadedmetadata', finish);
+      audio.addEventListener('canplay', finish);
+    });
+  }
+  /* Plays a single track so that its (startAtMs + offsetSec*1000) wall-clock
+     position lands on the song's offsetSec mark. Loaded slightly early so the
+     stream is ready; if loading ran late the start position is advanced to
+     keep the midnight sync exact. */
+  async function playSpecial(item, startAtMs, offsetSec) {
+    if (!item || !item.id) return false;
+    const A = api();
+    if (!A) return false;
+    clearLoadTimers();
+    retryStep = 0; attemptDead = false;
+    const seq = ++loadSeq;
+    state.queue = [item];
+    state.index = 0;
+    state.shuffle = false;
+    state.repeat = 'off';
+    state.current = item;
+    state.time = 0;
+    state.duration = parseDur(item.duration);
+    state.loading = true;
+    state.playing = false;
+    loadLyrics(item);
+    syncPlayer(); syncRows(); renderQueue();
+    try {
+      let url = null;
+      try { url = await A.Resolve(item.id); } catch (e1) { /* try fallbacks below */ }
+      if (!url && A.ResolveFresh) { try { url = await A.ResolveFresh(item.id); } catch (e2) { /* ignore */ } }
+      if (!url && A.ResolveFallback) { try { url = await A.ResolveFallback(item.id); } catch (e3) { /* ignore */ } }
+      if (seq !== loadSeq) return false;
+      if (!url) throw new Error('no url');
+      try { audio.pause(); } catch (e) { /* ignore */ }
+      audio.src = url;
+      audio.volume = clamp01(state.settings.volume);
+      await waitAudioSeekable(4500);
+      if (seq !== loadSeq) return false;
+      const wait = startAtMs - Date.now();
+      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+      if (seq !== loadSeq) return false;
+      const offset = Math.max(0, Number(offsetSec) || 0);
+      const posAt = () => Math.max(0, Math.min(offset, (Date.now() - startAtMs) / 1000));
+      try { audio.currentTime = posAt(); } catch (e) { /* seek after play */ }
+      await audio.play();
+      if (seq !== loadSeq) return false;
+      const want = posAt();
+      const cur = Number(audio.currentTime) || 0;
+      if (Math.abs(cur - want) > 0.35) { try { audio.currentTime = want; } catch (e) { /* ignore */ } }
+      clearLoadTimers();
+      state.loading = false; state.playing = true;
+      state.time = want;
+      retryStep = 0;
+      syncPlayer(); syncRows();
+      markRecent(item);
+      ensureQueue();
+      return true;
+    } catch (e) {
+      if (seq === loadSeq) {
+        state.loading = false; state.playing = false;
+        syncPlayer(); syncRows();
+      }
+      return false;
     }
   }
   function handleLoadFailure(seq) {
@@ -1802,7 +1891,7 @@
     if (A) {
       try {
         const res = await A.SaveSettings(state.settings);
-        if (res) ['theme', 'accent', 'lang', 'snow', 'volume', 'audioKbps', 'downloadKbps', 'onboarded', 'termsAccepted', 'termsVersion', 'termsAcceptedAt'].forEach((k) => { if (res[k] !== undefined) state.settings[k] = res[k]; });
+        if (res) ['theme', 'accent', 'lang', 'snow', 'volume', 'audioKbps', 'downloadKbps', 'onboarded', 'termsAccepted', 'termsVersion', 'termsAcceptedAt', 'newYearEnabled', 'newYearSong', 'newYearOffset', 'newYearNotice'].forEach((k) => { if (res[k] !== undefined) state.settings[k] = res[k]; });
       } catch (e) { /* the choice still lives in memory for this session */ }
     }
     root.classList.remove('is-open');
@@ -1922,7 +2011,7 @@
     if (A) {
       try {
         const res = await A.SaveSettings(state.settings);
-        if (res) ['termsAccepted', 'termsVersion', 'termsAcceptedAt'].forEach((k) => { if (res[k] !== undefined) state.settings[k] = res[k]; });
+        if (res) ['termsAccepted', 'termsVersion', 'termsAcceptedAt', 'newYearEnabled', 'newYearSong', 'newYearOffset', 'newYearNotice'].forEach((k) => { if (res[k] !== undefined) state.settings[k] = res[k]; });
       } catch (e) { /* the consent still lives in memory for this session */ }
     }
     root.classList.remove('is-open');
@@ -2387,6 +2476,13 @@
     }, { passive: true });
   }
 
+  /* Bridge used by newyear.js (settings group, countdown, midnight scheduler). */
+  window.__looplyCore = {
+    state, audio, api, saveSettings, toast, icon, esc, goRoot,
+    getLang: () => lang,
+    playSpecial
+  };
+
   /* ---------- boot ---------- */
   async function boot() {
     const A = await waitForApi();
@@ -2413,6 +2509,8 @@
     setupRipple();
     syncPlayer();
     syncObControls();
+    window.__looplyReady = true;
+    try { window.dispatchEvent(new Event('looply:ready')); } catch (e) { /* ignore */ }
 
     const bootEl = $('#boot');
     setTimeout(() => {

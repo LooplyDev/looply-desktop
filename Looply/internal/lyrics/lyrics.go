@@ -31,7 +31,7 @@ const (
 	apiBase    = "https://lrclib.net/api"
 	lrcRedBase = "https://lrc.red"
 	biniBase   = "https://lyrics-api.binimum.org"
-	userAgent  = "Looply/0.3.1 (https://looplybeta.gt.tc)"
+	userAgent  = "Looply/0.3.1.1 (https://looplybeta.gt.tc)"
 )
 
 // Word is one timed word inside a lyric line. Text keeps its original

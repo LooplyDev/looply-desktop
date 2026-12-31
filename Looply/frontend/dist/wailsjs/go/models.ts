@@ -259,6 +259,10 @@ export namespace store {
 	    recent: ytm.Item[];
 	    playlists: ytm.Item[];
 	    customPlaylists: CustomPlaylist[];
+	    newYearEnabled: boolean;
+	    newYearSong?: ytm.Item;
+	    newYearOffset: number;
+	    newYearNotice: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new Settings(source);
@@ -281,6 +285,10 @@ export namespace store {
 	        this.recent = this.convertValues(source["recent"], ytm.Item);
 	        this.playlists = this.convertValues(source["playlists"], ytm.Item);
 	        this.customPlaylists = this.convertValues(source["customPlaylists"], CustomPlaylist);
+	        this.newYearEnabled = source["newYearEnabled"];
+	        this.newYearSong = this.convertValues(source["newYearSong"], ytm.Item);
+	        this.newYearOffset = source["newYearOffset"];
+	        this.newYearNotice = source["newYearNotice"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
