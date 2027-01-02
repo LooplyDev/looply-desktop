@@ -217,7 +217,7 @@
   const DEFAULTS = { onboarded: false, termsAccepted: false, termsVersion: '', termsAcceptedAt: '', theme: 'dark', accent: 'bordo', lang: 'tr', snow: true, volume: 0.8, audioKbps: 0, downloadKbps: 0, liked: [], recent: [], playlists: [], customPlaylists: [], newYearEnabled: false, newYearSong: null, newYearOffset: 0, newYearNotice: '' };
   const state = {
     settings: Object.assign({}, DEFAULTS),
-    version: '0.3.1.1',
+    version: '0.3.2',
     updateStatus: null,
     downloads: {},
     dlItems: {},
@@ -1470,12 +1470,24 @@
   function paintLyricWords(el, ln, t) {
     if (!el || !ln || !ln.words || !ln.words.length) return;
     const wi = lyricsWordIndexAt(ln, t);
-    if (el._wordIdx === wi) return;
-    el._wordIdx = wi;
     const spans = el.children;
-    for (let k = 0; k < spans.length; k++) {
-      spans[k].classList.toggle('is-sung', k <= wi);
-      spans[k].classList.toggle('is-current', k === wi);
+    if (el._wordIdx !== wi) {
+      el._wordIdx = wi;
+      for (let k = 0; k < spans.length; k++) {
+        const sung = k <= wi, current = k === wi;
+        spans[k].classList.toggle('is-sung', sung);
+        spans[k].classList.toggle('is-current', current);
+        spans[k].style.setProperty('--wp', sung && !current ? '1' : '0');
+      }
+    }
+    /* Sweep the word being sung (--wp 0..1) so it fills with the vocal. */
+    if (wi >= 0 && wi < spans.length) {
+      const words = ln.words;
+      const w0 = Number(words[wi].time) || 0;
+      let w1 = wi + 1 < words.length ? Number(words[wi + 1].time) || 0 : (Number(ln.end) > 0 ? Number(ln.end) : w0 + 0.7);
+      if (!(w1 > w0)) w1 = w0 + 0.45;
+      const p = Math.max(0, Math.min(1, (t - w0) / (w1 - w0)));
+      spans[wi].style.setProperty('--wp', p.toFixed(3));
     }
   }
 
@@ -1505,8 +1517,17 @@
       }
     }
     if (idx >= 0 && idx < els.length) {
-      paintLyricWords(els[idx], state.lyrics.lines[idx], tNow);
-      if (changed && !lyricsScrollHold) lyricsScrollTo(els[idx], force);
+      const activeEl = els[idx];
+      paintLyricWords(activeEl, state.lyrics.lines[idx], tNow);
+      /* Line-level sweep for lyrics without word timings (--lp 0..1). */
+      const lines = state.lyrics.lines;
+      const ln = lines[idx];
+      const t0 = Number(ln && ln.time) || 0;
+      let t1 = idx + 1 < lines.length ? Number(lines[idx + 1].time) || 0 : (Number(ln && ln.end) > 0 ? Number(ln.end) : t0 + 3);
+      if (!(t1 > t0)) t1 = t0 + 1.5;
+      const lp = Math.max(0, Math.min(1, (tNow - t0) / (t1 - t0)));
+      activeEl.style.setProperty('--lp', lp.toFixed(3));
+      if (changed && !lyricsScrollHold) lyricsScrollTo(activeEl, force);
     }
   }
 
@@ -2435,7 +2456,7 @@
     const themeBtn = t.closest('button[data-theme]');
     if (themeBtn) { setTheme(themeBtn.dataset.theme); return; }
     const sw = t.closest('[data-switch="snow"]');
-    if (sw) { toggleSnow(); return; }
+    if (sw) { pulseSwitch(sw); toggleSnow(); return; }
     const acc = t.closest('button[data-accent]');
     if (acc) { setAccent(acc.dataset.accent); return; }
     const qual = t.closest('button[data-quality]');
@@ -2520,6 +2541,16 @@
     }, () => saveSettings());
   }
 
+  /* Re-trigger the toggle squash keyframes on the switch that was pressed. */
+  function pulseSwitch(el) {
+    if (!el) return;
+    el.classList.remove('is-toggling');
+    void el.offsetWidth;
+    el.classList.add('is-toggling');
+    clearTimeout(el._sqT);
+    el._sqT = setTimeout(() => el.classList.remove('is-toggling'), 460);
+  }
+
   /* ---------- material pointer ripple ---------- */
   function setupRipple() {
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -2580,11 +2611,72 @@
     try { window.dispatchEvent(new Event('looply:ready')); } catch (e) { /* ignore */ }
 
     const bootEl = $('#boot');
+    const returning = !!(state.settings.onboarded && hasAcceptedTerms());
+    if (returning) {
+      /* Prepare the main screen behind the opaque splash so the launch wave
+         can morph the splash straight into the real home screen. */
+      const shell = $('#shell');
+      if (shell) {
+        shell.hidden = false;
+        mountHome();
+        syncPlayer();
+      }
+    }
     setTimeout(() => {
-      bootEl.classList.add('is-done');
-      setTimeout(() => { bootEl.hidden = true; }, 560);
-      if (state.settings.onboarded) { if (hasAcceptedTerms()) enterApp(); else showTerms(); } else { showWelcome(); }
+      const reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      const DW = window.DistortionWave;
+      if (returning && DW && typeof DW.distortionWave === 'function' && !reduced) {
+        const target = $('#app');
+        let revealed = false;
+        const reveal = () => {
+          if (revealed) return;
+          revealed = true;
+          bootEl.classList.add('is-done');
+          bootEl.hidden = true;
+          const shell = $('#shell');
+          if (shell) {
+            shell.hidden = false;
+            shell.classList.remove('is-entering', 'is-revealing');
+          }
+          const view = $('#view');
+          if (view) view.classList.remove('view-enter', 'view-enter-forward', 'view-enter-back');
+          if (!entered) mountHome();
+          syncPlayer();
+        };
+        if (target && bootEl) {
+          const palette = state.settings.accent === 'mono'
+            ? ['#ffffff', '#c9c7c8', '#8a888c', '#4a4a4e']
+            : ['#ff4d7a', '#ff004c', '#ffb3c6', '#be0036', '#ffdada'];
+          try {
+            DW.distortionWave(target, reveal, {
+              duration: 1700,
+              palette,
+              source: bootEl.querySelector('.boot-logo') || bootEl,
+              intensity: 0.85,
+              particles: true
+            });
+          } catch (e) { reveal(); }
+          /* Safety net: never leave the splash covering the app. */
+          setTimeout(reveal, 3400);
+        } else {
+          reveal();
+        }
+      } else {
+        bootEl.classList.add('is-done');
+        setTimeout(() => { bootEl.hidden = true; }, 560);
+        if (state.settings.onboarded) { if (hasAcceptedTerms()) enterApp(); else showTerms(); } else { showWelcome(); }
+      }
     }, 600);
+
+    /* Compile the wave shaders while the app sits idle, so the first launch
+       wave (or the next one) starts without a hitch. */
+    const warm = () => {
+      if (window.DistortionWave && typeof window.DistortionWave.warmupWave === 'function') {
+        try { window.DistortionWave.warmupWave(); } catch (e) { /* no WebGL2: waves fall back to instant updates */ }
+      }
+    };
+    if ('requestIdleCallback' in window) requestIdleCallback(warm, { timeout: 2600 });
+    else setTimeout(warm, 1800);
   }
 
   window.addEventListener('online', () => refreshLyricsIfMissing(true));
